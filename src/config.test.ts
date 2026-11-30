@@ -88,6 +88,7 @@ test("defaultConfig has sane defaults", () => {
   assert.equal(defaults.templatesDir, "");
   assert.equal(defaults.scanOnStart, false);
   assert.equal(defaults.scanDurationSeconds, 20);
+  assert.equal(defaults.useBleApi, true);
   assert.equal(defaults.paintConnectTimeoutSeconds, 30);
   assert.equal(defaults.paintRetries, 3);
   assert.deepEqual(defaults.devices, []);
@@ -267,7 +268,7 @@ test("configSchema", async (t) => {
       );
       for (const option of schema.oneOf) {
         // Leading en space keeps the label clear of its radio button in the admin UI.
-        assert.match(option.title, /^ \S/);
+        assert.match(option.title, /^\u2002\S/);
         assert.notEqual(option.title.trim(), option.const);
       }
     }

@@ -42,10 +42,30 @@ const PAINT_RETRY_DELAY_MS = 5_000;
  * the longest being the 5-minute GATT session watchdog in `bleBackend.ts`.
  */
 const PAINT_ATTEMPT_BACKSTOP_MS = 7 * 60_000;
+/**
+ * How long `stop()` waits for a paint already in progress before resolving anyway. Long enough for a
+ * normal transfer to finish (so a config save mid-paint doesn't have the next `start()` connect while
+ * the old BLE session is still open), short enough not to hold up server shutdown on a label that's
+ * stuck; such a paint is still ended by its own connect timeout and `PAINT_ATTEMPT_BACKSTOP_MS`.
+ */
+export const STOP_DRAIN_TIMEOUT_MS = 30_000;
+/**
+ * The drain limit for a server shutdown (signalk-server 2.35.0+ passes `stop()` a `reason`), in place
+ * of `STOP_DRAIN_TIMEOUT_MS`. The server gives all plugins' `stop()`s 6s together before it moves on,
+ * and exits at 8s - so a 30s drain would be cut off anyway, mid-transfer. Resolving inside that
+ * window instead lets the server's own release of this plugin's BLE Manager claims (signalk-server
+ * #3093, run once `stop()` returns) close the connection before the process exits. Since 2.35.0 the
+ * admin UI's Restart button goes through the same shutdown path; a config save doesn't.
+ */
+export const SHUTDOWN_DRAIN_TIMEOUT_MS = 5_000;
 const RESOURCES_API_PATH = "/signalk/v2/api/resources";
 
 export interface RepaintScheduler {
-  stop(): void;
+  /**
+   * Stops every trigger, lets no new paint or retry start, and resolves once any paint already in
+   * progress finishes - or after `drainTimeoutMs` (default `STOP_DRAIN_TIMEOUT_MS`), whichever comes first.
+   */
+  stop(drainTimeoutMs?: number): Promise<void>;
 }
 
 /**
@@ -192,7 +212,7 @@ async function assembleRawContext(app: ServerAPI, apiUrl: string | undefined, bi
       // so a pinned binding goes over HTTP instead of the in-process API to actually get what it asked for.
       if (!apiUrl) {
         throw new Error(
-          `binding pins resource "${binding.resource}" to provider "${binding.provider}" but no SignalK API base URL is configured`,
+          `binding pins resource "${binding.resource}" to provider "${binding.provider}" but the SignalK API base URL could not be resolved (see the earlier error)`,
         );
       }
       resources[key] = await fetchJson(
@@ -211,7 +231,7 @@ async function assembleRawContext(app: ServerAPI, apiUrl: string | undefined, bi
   const categoryNames = new Set(bindings.filter((binding) => binding.category).map((binding) => binding.category as string));
   if (categoryNames.size > 0 && !apiUrl) {
     throw new Error(
-      `binding references categor${categoryNames.size > 1 ? "ies" : "y"} "${[...categoryNames].join(", ")}" but no SignalK API base URL is configured`,
+      `binding references categor${categoryNames.size > 1 ? "ies" : "y"} "${[...categoryNames].join(", ")}" but the SignalK API base URL could not be resolved (see the earlier error)`,
     );
   }
   const categories = apiUrl ? await fetchCategoryDisplayUnits(apiUrl, categoryNames) : {};
@@ -310,6 +330,7 @@ async function considerRepaint(
   target: RepaintTarget,
   state: RepaintState,
   getApiUrl: () => Promise<string>,
+  isStopping: () => boolean = () => false,
 ): Promise<void> {
   const { address, metadata, driver } = target;
   const label = `"${device.friendlyName}" [${address}]`;
@@ -332,6 +353,7 @@ async function considerRepaint(
   let dataHash = "";
   let paintDurationMs = 0;
   let repaintReason = "render failed";
+  let renderError = "";
 
   // Built up front, outside the try below, so the fallback warning render gets it too - it's all local
   // facts (no network or template involved), so there's nothing here that can fail a render.
@@ -354,7 +376,9 @@ async function considerRepaint(
 
   try {
     const apiUrl = await getApiUrl().catch((err) => {
-      app.debug(`${label}: ${err.message}`);
+      // An error, not debug - templates that need the API (pinned resources, `category=`) fail to render
+      // without it, and this is the only place the underlying reason is reported.
+      app.error(`${label}: ${err.message}`);
       return undefined;
     });
 
@@ -427,7 +451,10 @@ async function considerRepaint(
             ? "template changed"
             : "data changed";
   } catch (err) {
-    app.debug(`${label}: render failed (${(err as Error).message}) - showing fallback warning`);
+    // An error, not debug - the label shows only a generic warning, so the server log is the one place
+    // the actual cause is visible, and it must be there without the plugin's debug logging enabled.
+    renderError = (err as Error).message;
+    app.error(`${label}: render failed (${renderError}) - showing fallback warning`);
     const fallbackPath = resolveTemplatePath(templatesDir, RENDER_FALLBACK_TEMPLATE_NAME, {
       width: metadata.width,
       height: metadata.height,
@@ -449,8 +476,11 @@ async function considerRepaint(
   const connectTimeoutMs = (device.advanced?.paintConnectTimeoutSeconds ?? config.paintConnectTimeoutSeconds) * 1000;
   const gattBackend = config.useBleApi && app.bleApi ? bleApiBackend(app.bleApi, PLUGIN_NAME) : undefined;
   const attempts = Math.max(1, device.advanced?.paintRetries ?? config.paintRetries);
-  const paintWithRetries = () =>
-    withRetries(
+  const paintWithRetries = () => {
+    // Rendering (or waiting for `exclusiveBleManagerAccess`) can outlast a `stop()` - don't open a
+    // BLE session for a plugin that's already stopping.
+    if (isStopping()) throw new Error("plugin stopping - paint skipped");
+    return withRetries(
       attempts,
       async (attempt) => {
         app.debug(`${label}: attempting paint ${attempt}/${attempts}`);
@@ -474,8 +504,10 @@ async function considerRepaint(
       {
         delayMs: PAINT_RETRY_DELAY_MS,
         onError: (err, attempt) => app.debug(`${label}: paint attempt ${attempt}/${attempts} failed: ${(err as Error).message}`),
+        shouldStop: isStopping,
       },
     );
+  };
   await (gattBackend ? exclusiveBleManagerAccess(paintWithRetries) : paintWithRetries());
 
   touchDiscoveredDevice(app, { address, vendor: target.vendor, pid: target.pid, hwVersion: target.hwVersion, metadata });
@@ -485,7 +517,11 @@ async function considerRepaint(
     state[stateKey] = { templateHash, dataHash, repaintedAt: Date.now() };
     saveState(app, state);
   }
-  app.debug(succeeded ? `${label}: repainted (${repaintReason}, paint took ${paintDurationMs}ms)` : `${label}: repainted fallback warning`);
+  app.debug(
+    succeeded
+      ? `${label}: repainted (${repaintReason}, paint took ${paintDurationMs}ms)`
+      : `${label}: repainted fallback warning (render failed: ${renderError})`,
+  );
 }
 
 /**
@@ -494,25 +530,38 @@ async function considerRepaint(
  * but only if it succeeded (`run` resolved `true`). For repaints: newer data still gets shown promptly,
  * but a label that's failing isn't hammered with a fresh round of retries straight after the last
  * one gave up - the next scheduled trigger tries again instead.
+ *
+ * `close()` makes every later call a no-op and drops pending follow-ups; `idle()` resolves once no
+ * `run` is in progress. Together they let the scheduler's `stop()` wait for a paint already under way
+ * without starting another.
  */
+export interface OneAtATimePerKey<T> {
+  (arg: T): Promise<void>;
+  close(): void;
+  idle(): Promise<void>;
+}
+
 export function oneAtATimePerKey<T>(
   keyOf: (arg: T) => string,
   run: (arg: T) => Promise<boolean>,
   onBusy: (arg: T) => void = () => {},
-): (arg: T) => Promise<void> {
-  const inProgress = new Set<string>();
+): OneAtATimePerKey<T> {
+  const inProgress = new Map<string, Promise<boolean>>();
   const followUps = new Map<string, T>();
+  let closed = false;
   const call = async (arg: T): Promise<void> => {
+    if (closed) return;
     const key = keyOf(arg);
     if (inProgress.has(key)) {
       followUps.set(key, arg);
       onBusy(arg);
       return;
     }
-    inProgress.add(key);
+    const running = run(arg);
+    inProgress.set(key, running);
     let succeeded = false;
     try {
-      succeeded = await run(arg);
+      succeeded = await running;
     } finally {
       inProgress.delete(key);
     }
@@ -522,13 +571,26 @@ export function oneAtATimePerKey<T>(
       await call(followUp);
     }
   };
-  return call;
+  return Object.assign(call, {
+    close() {
+      closed = true;
+      followUps.clear();
+    },
+    async idle() {
+      // A follow-up can start as an earlier run settles (unless closed), so loop until nothing is left.
+      while (inProgress.size > 0) {
+        await Promise.allSettled(inProgress.values());
+      }
+    },
+  });
 }
 
 export function startRepaintScheduler(app: ServerAPI, config: PluginConfig): RepaintScheduler {
   const state = loadState(app);
   const unsubscribes: Array<() => void> = [];
   const getApiUrl = createApiUrlResolver(config.signalkApiUrl);
+  let stopping = false;
+  const isStopping = () => stopping;
 
   // The first minute or two of a SignalK server's life is a chaos of plugin dependency sequencing -
   // a repaint attempted before other plugins (e.g. derived-data) have published the data a template
@@ -557,7 +619,9 @@ export function startRepaintScheduler(app: ServerAPI, config: PluginConfig): Rep
     if (targets.length === 0) {
       return false;
     }
-    const results = await Promise.allSettled(targets.map((target) => considerRepaint(app, config, device, target, state, getApiUrl)));
+    const results = await Promise.allSettled(
+      targets.map((target) => considerRepaint(app, config, device, target, state, getApiUrl, isStopping)),
+    );
     results.forEach((result, i) => {
       if (result.status === "rejected") {
         app.debug(`"${device.friendlyName}" [${targets[i].address}]: repaint failed: ${(result.reason as Error).message}`);
@@ -634,8 +698,21 @@ export function startRepaintScheduler(app: ServerAPI, config: PluginConfig): Rep
   unsubscribes.push(() => clearTimeout(startupCheckTimer));
 
   return {
-    stop() {
+    async stop(drainTimeoutMs = STOP_DRAIN_TIMEOUT_MS) {
+      stopping = true;
       for (const unsubscribe of unsubscribes) unsubscribe();
+      repaint.close();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const drained = await Promise.race([
+        repaint.idle().then(() => true),
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), drainTimeoutMs);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (!drained) {
+        app.debug(`a repaint was still running ${drainTimeoutMs / 1000}s after stop - not waiting any longer`);
+      }
     },
   };
 }
