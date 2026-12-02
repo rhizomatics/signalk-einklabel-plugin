@@ -53,3 +53,13 @@ repos:
     hooks:
       # Non-breaking and other irregular spaces break Markdown headings and YAML (hq policies/project_standards.md).
       - id: fix-spaces
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        exclude_types: [json] # lock files and data
+        args: [--ignore-words-list, "lits,categor"]
