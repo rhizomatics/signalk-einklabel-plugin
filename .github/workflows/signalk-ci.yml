@@ -14,7 +14,7 @@ jobs:
     permissions:
       contents: read
     # SignalK's shared plugin CI, pinned to a commit of master, where it is maintained
-    uses: SignalK/signalk-server/.github/workflows/plugin-ci.yml@a99f838a61bdbe8806e3b181aa62bb0cae353ec2
+    uses: SignalK/signalk-server/.github/workflows/plugin-ci.yml@db5c8403bacb624a098612d7d35a15a92e5c150b
     with:
       coverage-command: npm run coverage
       format-check-command: npm run fmt:check
