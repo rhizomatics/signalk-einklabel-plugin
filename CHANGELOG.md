@@ -81,7 +81,7 @@ All the advanced options now grouped together to make the config clearer. Note t
 
 - Fully implemented the backoff and retry logic on failed paint, by default after 30s
 - Auto reframe now happens in main plugin as well as CLI
-- Auto reframe now defaults to `crop` for CLI, can be overidden back to `fixed`
+- Auto reframe now defaults to `crop` for CLI, can be overridden back to `fixed`
 - Handle Gicisky stale cache paint failures by prompting a re-scan when necessary
 - Improve background default for `crop` reframing
 
