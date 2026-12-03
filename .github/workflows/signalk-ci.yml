@@ -22,5 +22,9 @@ jobs:
     # SignalK's shared plugin CI, pinned to a commit of master, where it is maintained
     uses: SignalK/signalk-server/.github/workflows/plugin-ci.yml@db5c8403bacb624a098612d7d35a15a92e5c150b
     with:
+      # The policy's minimum Node major (policies/signalk_versions.md in rhizomatics/hq) and the current LTS, each at
+      # its latest point release. Set here, not left to the default, which grows as the pin moves (Node 26 joined it
+      # in November 2026): every version is one more job on each of the four platforms.
+      node-versions: '["22", "24"]'
       coverage-command: npm run coverage
       format-check-command: npm run fmt:check
