@@ -71,7 +71,9 @@ function matchingLabels(file: TemplateFile, labels: DeviceMetadata[]): string {
       const name = label.label.includes(colours) ? label.label : `${label.label} ${colours}`;
       return `${label.manufacturer ?? ""} ${name}`.trim();
     });
-  return matches.length > 0 ? [...new Set(matches)].join(", ") : "none exactly - see [Reframing](../templates.md#reframing)";
+  return matches.length > 0
+    ? [...new Set(matches)].join(", ")
+    : "none exactly - see [Reframing](../templates.md#reframing)";
 }
 
 function describeSource(binding: Binding): string {
@@ -112,7 +114,9 @@ function fieldsTable(files: TemplateFile[]): string {
     }
   }
   const showUsedIn = files.length > 1;
-  const header = showUsedIn ? "| Source | Path | Options | Used in |\n|---|---|---|---|" : "| Source | Path | Options |\n|---|---|---|";
+  const header = showUsedIn
+    ? "| Source | Path | Options | Used in |\n|---|---|---|---|"
+    : "| Source | Path | Options |\n|---|---|---|";
   const sorted = [...rows.values()].sort((a, b) => a.source.localeCompare(b.source) || a.path.localeCompare(b.path));
   const lines = sorted.map((row) => {
     const usedIn = row.usedIn.size === files.length ? "all" : [...row.usedIn].join(", ");
@@ -161,7 +165,10 @@ export function templatesSummary(pagesByTemplate: Map<string, string>, templates
       .filter((binding) => binding.source === "signalk" || binding.source === "resources");
     const resources = external.filter((binding) => binding.source === "resources").map(describeSource);
     const paths = external.filter((binding) => binding.source === "signalk").map((binding) => `\`${binding.path}\``);
-    const sources = [...new Set(resources), ...(paths.length > 0 ? [`Signal K ${[...new Set(paths)].sort().join(", ")}`] : [])];
+    const sources = [
+      ...new Set(resources),
+      ...(paths.length > 0 ? [`Signal K ${[...new Set(paths)].sort().join(", ")}`] : []),
+    ];
     const page = pagesByTemplate.get(name);
     return `| ${page ? `[\`${name}\`](${page})` : `\`${name}\``} | ${sizes} | ${sources.join(", ") || "-"} |`;
   });
@@ -226,5 +233,7 @@ export const EXAMPLES_DOCS_DIR = join(__dirname, "..", "..", "docs", "examples")
 if (require.main === module) {
   const changed = regenerateExampleDocs(EXAMPLES_DOCS_DIR).filter((page) => page.stale);
   for (const page of changed) writeFileSync(page.path, page.updated);
-  console.log(changed.length > 0 ? `updated ${changed.map((page) => page.path).join(", ")}` : "template docs already up to date");
+  console.log(
+    changed.length > 0 ? `updated ${changed.map((page) => page.path).join(", ")}` : "template docs already up to date",
+  );
 }

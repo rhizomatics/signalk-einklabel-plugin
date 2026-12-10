@@ -39,12 +39,17 @@ export class ZhsunycoDriver implements VendorDriver {
   readonly vendor = "zhsunyco";
 
   matchesAdvertisement(name: string | undefined, manufacturerId: number | undefined): boolean {
-    return manufacturerId === ZHSUNYCO_MANUFACTURER_ID || (name ?? "").startsWith("WL") || (name ?? "").startsWith("WOESL");
+    return (
+      manufacturerId === ZHSUNYCO_MANUFACTURER_ID || (name ?? "").startsWith("WL") || (name ?? "").startsWith("WOESL")
+    );
   }
 
   metadataForPid(pid: number, hwVersion?: string): DeviceMetadata | undefined {
     const candidates = ZHSUNYCO_PID_METADATA.filter((model) => model.pid === pid);
-    return candidates.find((model) => model.hwVersion === hwVersion) ?? candidates.find((model) => model.hwVersion === undefined);
+    return (
+      candidates.find((model) => model.hwVersion === hwVersion) ??
+      candidates.find((model) => model.hwVersion === undefined)
+    );
   }
 
   supportedDevices(): DeviceMetadata[] {
@@ -95,7 +100,9 @@ export class ZhsunycoDriver implements VendorDriver {
       if (!info) {
         throw new Error("zhsunyco device did not return valid config data");
       }
-      const metadata = config.modelOverride ? { pid: info.pid, ...config.modelOverride } : this.metadataForPid(info.pid, info.hwVersion);
+      const metadata = config.modelOverride
+        ? { pid: info.pid, ...config.modelOverride }
+        : this.metadataForPid(info.pid, info.hwVersion);
       if (!metadata) {
         throw new Error(
           `zhsunyco device reports unrecognised PID 0x${info.pid.toString(16).padStart(4, "0")} - ` +
@@ -110,7 +117,9 @@ export class ZhsunycoDriver implements VendorDriver {
             if (errorCode === 0) {
               resolve();
             } else {
-              reject(new Error(`zhsunyco device reported error 0x${errorCode.toString(16).padStart(2, "0")} after refresh`));
+              reject(
+                new Error(`zhsunyco device reported error 0x${errorCode.toString(16).padStart(2, "0")} after refresh`),
+              );
             }
           })
           .catch(reject);
@@ -118,7 +127,12 @@ export class ZhsunycoDriver implements VendorDriver {
 
       try {
         const challenge = await conn.read(WOLINK_SERVICE_UUID, WOLINK_CHARACTERISTIC_UUIDS.authenticate);
-        await conn.write(WOLINK_SERVICE_UUID, WOLINK_CHARACTERISTIC_UUIDS.authenticate, authResponse(challenge, aesKey), false);
+        await conn.write(
+          WOLINK_SERVICE_UUID,
+          WOLINK_CHARACTERISTIC_UUIDS.authenticate,
+          authResponse(challenge, aesKey),
+          false,
+        );
         await sleep(AUTH_SETTLE_DELAY_MS);
         log("authenticated");
 
@@ -189,9 +203,13 @@ async function readConfig(conn: GattConnection, log: (message: string) => void):
   try {
     return await conn.read(WOLINK_SERVICE_UUID, WOLINK_CHARACTERISTIC_UUIDS.config);
   } catch (err) {
-    const services = await conn.discoverServices().catch((discoverErr: Error) => `could not list them: ${discoverErr.message}`);
+    const services = await conn
+      .discoverServices()
+      .catch((discoverErr: Error) => `could not list them: ${discoverErr.message}`);
     const listed = Array.isArray(services) ? services.map((service) => service.uuid).join(", ") || "none" : services;
-    log(`reading the label's config failed (${(err as Error).message}) - services visible on this connection: ${listed}`);
+    log(
+      `reading the label's config failed (${(err as Error).message}) - services visible on this connection: ${listed}`,
+    );
     throw err;
   }
 }
@@ -240,7 +258,9 @@ async function readDeviceDetails(
   let timer: ReturnType<typeof setTimeout>;
   const timeout = new Promise<typeof fallback>((resolve) => {
     timer = setTimeout(() => {
-      console.error(`${PLUGIN_NAME}: zhsunyco [${address}]: battery/config read timed out after ${IDENTIFY_READ_TIMEOUT_MS * 2}ms`);
+      console.error(
+        `${PLUGIN_NAME}: zhsunyco [${address}]: battery/config read timed out after ${IDENTIFY_READ_TIMEOUT_MS * 2}ms`,
+      );
       resolve(fallback);
     }, IDENTIFY_READ_TIMEOUT_MS * 3);
   });

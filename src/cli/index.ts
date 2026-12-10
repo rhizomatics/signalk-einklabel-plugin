@@ -21,7 +21,14 @@ import { ReframeMode } from "../render/reframe";
 import { MIRROR_MODES, MirrorMode, mirrorBitmap } from "../render/mirror";
 import { SvgRenderer } from "../render/svgRenderer";
 import { bitmapToPng } from "../render/png";
-import { Binding, findBindings, parseBinding, readTemplateDimensions, renderBinding, resolveBinding } from "../render/binding";
+import {
+  Binding,
+  findBindings,
+  parseBinding,
+  readTemplateDimensions,
+  renderBinding,
+  resolveBinding,
+} from "../render/binding";
 import { normalizeAssetKey, resolveAssetPath } from "../render/assets";
 import { BUNDLED_TEMPLATES_DIR } from "../config";
 import { assembleExampleContext, assembleLiveContext } from "./liveContext";
@@ -69,7 +76,9 @@ export function parseMirrorMode(value: string): MirrorMode {
 
 export function parseCompressionFormat(value: string): CompressionFormat {
   if (!(COMPRESSION_FORMATS as string[]).includes(value)) {
-    throw new Error(`unknown --compression-format value "${value}" - expected one of ${COMPRESSION_FORMATS.join(", ")}`);
+    throw new Error(
+      `unknown --compression-format value "${value}" - expected one of ${COMPRESSION_FORMATS.join(", ")}`,
+    );
   }
   return value as CompressionFormat;
 }
@@ -100,7 +109,10 @@ function resolveDimension(explicit: string | undefined, sources: (number | undef
 }
 
 /** Shared by every command that takes -u/--url and -e/--example-data - -e wins when both are present; when neither is given, probes DEFAULT_SIGNALK_URLS for a default. */
-export async function assembleContext(opts: { url?: string; exampleData?: string }, bindings: Binding[]): Promise<TemplateContext> {
+export async function assembleContext(
+  opts: { url?: string; exampleData?: string },
+  bindings: Binding[],
+): Promise<TemplateContext> {
   if (opts.exampleData) return assembleExampleContext(opts.exampleData, bindings);
   const url = opts.url ?? (await resolveDefaultUrl());
   return assembleLiveContext(url, bindings);
@@ -118,7 +130,9 @@ async function identifyVendor(address: string): Promise<string> {
     logDebug(`${address}: advertised name="${name ?? ""}" manufacturerId=${manufacturerId ?? "unknown"}`);
     const driver = allDrivers().find((candidate) => candidate.matchesAdvertisement(name, manufacturerId));
     if (!driver) {
-      throw new Error(`no registered vendor driver recognises device "${name ?? address}" - specify --vendor explicitly`);
+      throw new Error(
+        `no registered vendor driver recognises device "${name ?? address}" - specify --vendor explicitly`,
+      );
     }
     return driver.vendor;
   } finally {
@@ -241,7 +255,17 @@ program
         const hwid = found.hwVersion ? `0x${found.hwVersion}` : "";
         const label = found.metadata?.label ?? "";
         const battery = found.batteryMv !== undefined ? `${found.batteryMv}mV` : "";
-        rows.push([driver.vendor, found.address, found.name ?? "", pid, hwid, label, mfr, battery, String(found.rssi ?? "")]);
+        rows.push([
+          driver.vendor,
+          found.address,
+          found.name ?? "",
+          pid,
+          hwid,
+          label,
+          mfr,
+          battery,
+          String(found.rssi ?? ""),
+        ]);
       });
     });
     if (matchedCount === 0) {
@@ -298,7 +322,11 @@ program
     "how to fit the rendered image onto the device's actual panel size when it doesn't match: crop (default - place at top-left, truncating or leaving the rest blank), scale (stretch the template to the panel), fixed (reject the mismatch instead)",
     "crop",
   )
-  .option("--mirror <mode>", "flip the image before sending: none (default), horizontal, vertical, or both (rotate 180°)", "none")
+  .option(
+    "--mirror <mode>",
+    "flip the image before sending: none (default), horizontal, vertical, or both (rotate 180°)",
+    "none",
+  )
   .option(
     "--no-compress",
     'send the image uncompressed (zhsunyco; gicisky 7.5"/10.2" or --compression-format chunked - compression is on by default)',
@@ -339,7 +367,14 @@ program
     const bindings = findBindings(svgSource);
     const context = await assembleContext(opts, bindings);
     const renderer = new SvgRenderer();
-    const bitmap = await renderer.render(opts.template, context, width, height, dirname(opts.template), BUNDLED_TEMPLATES_DIR);
+    const bitmap = await renderer.render(
+      opts.template,
+      context,
+      width,
+      height,
+      dirname(opts.template),
+      BUNDLED_TEMPLATES_DIR,
+    );
     const connectTimeoutMs = Number(opts.connectTimeout) * 1000;
     await withRetries(Number(opts.retries), async (attempt) => {
       if (attempt > 1) {
@@ -383,7 +418,11 @@ program
     // See the -r/--require option above for why `| undefined` is needed here despite commander's typings.
     (value, previous: string[] | undefined = []) => [...previous, value],
   )
-  .option("--mirror <mode>", "flip the PNG the same way paint --mirror would: none (default), horizontal, vertical, or both", "none")
+  .option(
+    "--mirror <mode>",
+    "flip the PNG the same way paint --mirror would: none (default), horizontal, vertical, or both",
+    "none",
+  )
   .action(async (opts) => {
     const mirror = parseMirrorMode(opts.mirror);
     const svgSource = await readFile(opts.template, "utf-8");
@@ -454,7 +493,9 @@ program
           return [
             row.id,
             row.desc,
-            assetPath ? `"${key}" -> ${basename(assetPath)}` : `"${key}" -> no matching asset file (image would be omitted)`,
+            assetPath
+              ? `"${key}" -> ${basename(assetPath)}`
+              : `"${key}" -> no matching asset file (image would be omitted)`,
           ];
         } catch (err) {
           return [row.id, row.desc, `ERROR: ${(err as Error).message}`];

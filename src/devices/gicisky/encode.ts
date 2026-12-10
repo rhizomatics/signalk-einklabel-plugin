@@ -72,7 +72,12 @@ function rotateBitmap(bitmap: Bitmap, degrees: 0 | 90 | 180 | 270): Bitmap {
  * Packs one 1-bit plane, MSB-first, row-major (8 pixels/byte) - `predicate` decides whether a
  * given pixel's classified colour sets the bit.
  */
-function packPlane(bitmap: Bitmap, layout: GiciskyLayout, supported: Colour[], predicate: (colour: Colour) => boolean): Buffer {
+function packPlane(
+  bitmap: Bitmap,
+  layout: GiciskyLayout,
+  supported: Colour[],
+  predicate: (colour: Colour) => boolean,
+): Buffer {
   const { width, height } = bitmap;
   const bytesPerRow = Math.ceil(width / 8);
   const plane = Buffer.alloc(bytesPerRow * height);

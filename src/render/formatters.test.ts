@@ -6,7 +6,11 @@ import { TemplateContext } from "./types";
 
 test("formatDisplayUnits", async (t) => {
   await t.test("applies the conversion formula and symbol", () => {
-    const result = formatDisplayUnits(10, { category: "speed", targetUnit: "kn", formula: "value * 1.94384", symbol: "kn" }, 1);
+    const result = formatDisplayUnits(
+      10,
+      { category: "speed", targetUnit: "kn", formula: "value * 1.94384", symbol: "kn" },
+      1,
+    );
     assert.equal(result, "19.4kn");
   });
 
@@ -19,7 +23,10 @@ test("formatDisplayUnits", async (t) => {
   });
 
   await t.test("derives decimal places from displayFormat when round is not given", () => {
-    assert.equal(formatDisplayUnits(3.14159, { category: "depth", targetUnit: "m", displayFormat: "0.00" }, undefined), "3.14m");
+    assert.equal(
+      formatDisplayUnits(3.14159, { category: "depth", targetUnit: "m", displayFormat: "0.00" }, undefined),
+      "3.14m",
+    );
   });
 });
 

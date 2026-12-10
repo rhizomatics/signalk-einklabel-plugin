@@ -8,7 +8,11 @@ import { Bitmap } from "../../render/types";
 import { COMMAND, WOLINK_CHARACTERISTIC_UUIDS, ZHSUNYCO_MANUFACTURER_ID } from "./protocol";
 
 function tinyBlackBitmap(size: number): Bitmap {
-  return { width: size, height: size, data: new Uint8Array(size * size * 4).fill(0).map((_, i) => (i % 4 === 3 ? 255 : 0)) };
+  return {
+    width: size,
+    height: size,
+    data: new Uint8Array(size * size * 4).fill(0).map((_, i) => (i % 4 === 3 ? 255 : 0)),
+  };
 }
 
 function fakeConfigBuffer(pid: number): Buffer {
@@ -92,25 +96,28 @@ test("ZhsunycoDriver.paint", async (t) => {
     assert.equal(dataWrites[dataWrites.length - 1].data.readUInt16LE(0), COMMAND.refreshCompressed);
   });
 
-  await t.test("compresses by default: uploads a block-deflate payload and refreshes with its compressed length", async () => {
-    const { conn, writes } = fakeZhsunycoConnection(fakeConfigBuffer(0x0008));
-    const driver = new ZhsunycoDriver();
+  await t.test(
+    "compresses by default: uploads a block-deflate payload and refreshes with its compressed length",
+    async () => {
+      const { conn, writes } = fakeZhsunycoConnection(fakeConfigBuffer(0x0008));
+      const driver = new ZhsunycoDriver();
 
-    await driver.paint(tinyBlackBitmap(8), {
-      address: "AA:BB:CC:DD:EE:FF",
-      modelOverride: { label: "test", width: 8, height: 8, voffset: 0, colours: ["black", "white"] },
-      gattBackend: fakeBackend(conn),
-    });
+      await driver.paint(tinyBlackBitmap(8), {
+        address: "AA:BB:CC:DD:EE:FF",
+        modelOverride: { label: "test", width: 8, height: 8, voffset: 0, colours: ["black", "white"] },
+        gattBackend: fakeBackend(conn),
+      });
 
-    const dataWrites = writes.filter((w) => w.charUuid === WOLINK_CHARACTERISTIC_UUIDS.data);
-    const uploaded = Buffer.concat(dataWrites.slice(0, -1).map((w) => w.data.subarray(6)));
-    const refresh = dataWrites[dataWrites.length - 1].data;
-    assert.equal(refresh.readUInt32LE(2), uploaded.length);
-    assert.deepEqual([...uploaded.subarray(0, 4)], [0xa5, 0xa6, 1, 0x02]);
-    const blockLength = uploaded.readUInt16LE(5);
-    // 8x8 all-black at 2bpp is 16 zero bytes.
-    assert.deepEqual(inflateRawSync(uploaded.subarray(7, 7 + blockLength)), Buffer.alloc(16));
-  });
+      const dataWrites = writes.filter((w) => w.charUuid === WOLINK_CHARACTERISTIC_UUIDS.data);
+      const uploaded = Buffer.concat(dataWrites.slice(0, -1).map((w) => w.data.subarray(6)));
+      const refresh = dataWrites[dataWrites.length - 1].data;
+      assert.equal(refresh.readUInt32LE(2), uploaded.length);
+      assert.deepEqual([...uploaded.subarray(0, 4)], [0xa5, 0xa6, 1, 0x02]);
+      const blockLength = uploaded.readUInt16LE(5);
+      // 8x8 all-black at 2bpp is 16 zero bytes.
+      assert.deepEqual(inflateRawSync(uploaded.subarray(7, 7 + blockLength)), Buffer.alloc(16));
+    },
+  );
 
   await t.test("sends the raw buffer with the uncompressed refresh when compress is false", async () => {
     const { conn, writes } = fakeZhsunycoConnection(fakeConfigBuffer(0x0008));
@@ -231,7 +238,13 @@ test("ZhsunycoDriver.identifyDevice", async (t) => {
     const { conn } = fakeZhsunycoConnection(fakeConfigBuffer(0x0008), { batteryMv: 4100 });
 
     const found = await driver.identifyDevice(
-      { address: "AA:BB:CC:DD:EE:FF", name: "WL-test", manufacturerId: ZHSUNYCO_MANUFACTURER_ID, manufacturerData, rssi: -55 },
+      {
+        address: "AA:BB:CC:DD:EE:FF",
+        name: "WL-test",
+        manufacturerId: ZHSUNYCO_MANUFACTURER_ID,
+        manufacturerData,
+        rssi: -55,
+      },
       async () => conn,
     );
 
@@ -245,7 +258,13 @@ test("ZhsunycoDriver.identifyDevice", async (t) => {
     const manufacturerData = fakeConfigBuffer(0x0008);
 
     const found = await driver.identifyDevice(
-      { address: "AA:BB:CC:DD:EE:FF", name: "WL-test", manufacturerId: ZHSUNYCO_MANUFACTURER_ID, manufacturerData, rssi: -55 },
+      {
+        address: "AA:BB:CC:DD:EE:FF",
+        name: "WL-test",
+        manufacturerId: ZHSUNYCO_MANUFACTURER_ID,
+        manufacturerData,
+        rssi: -55,
+      },
       async () => {
         throw new Error("device busy elsewhere");
       },

@@ -1,4 +1,11 @@
-import { Adapter, Bluetooth, Device, GattCharacteristic, GattServer, createBluetooth as createBluetoothImpl } from "@naugehyde/node-ble";
+import {
+  Adapter,
+  Bluetooth,
+  Device,
+  GattCharacteristic,
+  GattServer,
+  createBluetooth as createBluetoothImpl,
+} from "@naugehyde/node-ble";
 import { GattConnection } from "./gattConnection";
 
 export function sleep(ms: number): Promise<void> {
@@ -46,7 +53,10 @@ export interface AdvertisedDevice {
  * any) a device belongs to costs one `getName`/`getManufacturerData` read per device total, not
  * one per device per registered driver.
  */
-export async function forEachAdvertisedDevice(adapter: Adapter, fn: (advertised: AdvertisedDevice) => Promise<void>): Promise<void> {
+export async function forEachAdvertisedDevice(
+  adapter: Adapter,
+  fn: (advertised: AdvertisedDevice) => Promise<void>,
+): Promise<void> {
   for (const address of await adapter.devices()) {
     // BlueZ can drop a device from its cache between `adapter.devices()` listing it and this
     // lookup (e.g. it went out of range mid-scan) - skip it rather than aborting the whole scan.
@@ -160,7 +170,9 @@ export async function withDiscovery<T>(durationMs: number, fn: (adapter: Adapter
  * (github.com/naugehyde/node-ble — fix proposed upstream, not yet released.)
  */
 function clearStaleConnectListener(device: Device): void {
-  (device as unknown as { helper?: { removeAllListeners?: (event: string) => void } }).helper?.removeAllListeners?.("PropertiesChanged");
+  (device as unknown as { helper?: { removeAllListeners?: (event: string) => void } }).helper?.removeAllListeners?.(
+    "PropertiesChanged",
+  );
 }
 
 /**
@@ -265,7 +277,10 @@ const ADAPTER_WAIT_MAX_DELAY_MS = 30_000;
  * with its own lifecycle (e.g. the plugin's own `stop()`) can abandon an in-progress wait instead of
  * leaving it to retry forever in the background after the thing it was waiting to unblock is gone.
  */
-export async function waitForAdapter(logDebug: (message: string) => void, cancelled: () => boolean = () => false): Promise<boolean> {
+export async function waitForAdapter(
+  logDebug: (message: string) => void,
+  cancelled: () => boolean = () => false,
+): Promise<boolean> {
   if (process.platform !== "linux") return false;
   let delayMs = ADAPTER_WAIT_BASE_DELAY_MS;
   while (!cancelled()) {

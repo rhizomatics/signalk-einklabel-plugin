@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allTemplateProviders, findTemplateProvider, registerTemplateProvider, TemplateProvider } from "./templateProviders";
+import {
+  allTemplateProviders,
+  findTemplateProvider,
+  registerTemplateProvider,
+  TemplateProvider,
+} from "./templateProviders";
 
 function fakeProvider(suffix: string, names: string[]): TemplateProvider {
   return {

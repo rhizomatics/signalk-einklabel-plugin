@@ -33,7 +33,10 @@ test("resolveAssetPath", async (t) => {
   writeFileSync(join(bundledAssetsDir, "full_moon.svg"), "<svg />");
 
   await t.test("falls back to the bundled assets directory when the user has none of their own", () => {
-    assert.equal(resolveAssetPath(templatesDir, bundledTemplatesDir, "lunar_phases", "full_moon"), join(bundledAssetsDir, "full_moon.svg"));
+    assert.equal(
+      resolveAssetPath(templatesDir, bundledTemplatesDir, "lunar_phases", "full_moon"),
+      join(bundledAssetsDir, "full_moon.svg"),
+    );
   });
 
   await t.test("is undefined when no matching file exists in either directory", () => {
@@ -46,7 +49,10 @@ test("resolveAssetPath", async (t) => {
     writeFileSync(join(userAssetsDir, "new_moon.svg"), "<svg />");
 
     // Present in the user's directory - resolves there.
-    assert.equal(resolveAssetPath(templatesDir, bundledTemplatesDir, "lunar_phases", "new_moon"), join(userAssetsDir, "new_moon.svg"));
+    assert.equal(
+      resolveAssetPath(templatesDir, bundledTemplatesDir, "lunar_phases", "new_moon"),
+      join(userAssetsDir, "new_moon.svg"),
+    );
     // Only in the bundled directory - since the user's own "lunar_phases" directory exists at all,
     // it's used exclusively, so this does NOT fall back to the bundled "full_moon.svg".
     assert.equal(resolveAssetPath(templatesDir, bundledTemplatesDir, "lunar_phases", "full_moon"), undefined);

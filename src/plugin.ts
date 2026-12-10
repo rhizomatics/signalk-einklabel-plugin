@@ -6,7 +6,12 @@ import { GiciskyDriver } from "./devices/gicisky";
 import { ensureScan, scanInProgressSince, startBleApiDiscoveryListener } from "./devices/discoveryCoordinator";
 import { waitForAdapter } from "./devices/bleDiscovery";
 import { loadDiscoveredDevices } from "./devices/discoveredDevicesStore";
-import { startRepaintScheduler, RepaintScheduler, SHUTDOWN_DRAIN_TIMEOUT_MS, STOP_DRAIN_TIMEOUT_MS } from "./repaintScheduler";
+import {
+  startRepaintScheduler,
+  RepaintScheduler,
+  SHUTDOWN_DRAIN_TIMEOUT_MS,
+  STOP_DRAIN_TIMEOUT_MS,
+} from "./repaintScheduler";
 import { PLUGIN_NAME } from "./pluginVersion";
 import { setAllowSelfSignedCertificates } from "./httpJson";
 
@@ -84,7 +89,11 @@ export function createPlugin(app: ServerAPI): Plugin {
           "useBleApi is enabled but this SignalK server has no BLE Manager API (requires >= 2.32.0) - falling back to direct BlueZ access",
         );
       }
-      app.debug(useBleApi ? "using the SignalK BLE Manager API for Bluetooth access" : "using direct BlueZ access for Bluetooth");
+      app.debug(
+        useBleApi
+          ? "using the SignalK BLE Manager API for Bluetooth access"
+          : "using direct BlueZ access for Bluetooth",
+      );
 
       const start = async () => {
         // A server that doesn't await stop()'s Promise (or calls start() first) would otherwise have

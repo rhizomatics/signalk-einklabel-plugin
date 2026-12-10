@@ -50,7 +50,11 @@ const GATT_SESSION_WATCHDOG_MS = 5 * 60_000;
  * forcing the underlying connection closed doesn't guarantee the hung call's own promise ever
  * settles, so the caller needs a second, independent way to move on.
  */
-export function withSessionWatchdog(conn: GattConnection, timeoutMs: number, forceClose: () => Promise<void>): GattConnection {
+export function withSessionWatchdog(
+  conn: GattConnection,
+  timeoutMs: number,
+  forceClose: () => Promise<void>,
+): GattConnection {
   let killedError: Error | undefined;
   let resolveKilled: (err: Error) => void;
   const killed = new Promise<Error>((resolve) => {
@@ -78,8 +82,10 @@ export function withSessionWatchdog(conn: GattConnection, timeoutMs: number, for
 
   return {
     read: (serviceUuid, charUuid) => guard(() => conn.read(serviceUuid, charUuid)),
-    write: (serviceUuid, charUuid, data, withResponse) => guard(() => conn.write(serviceUuid, charUuid, data, withResponse)),
-    startNotifications: (serviceUuid, charUuid, callback) => guard(() => conn.startNotifications(serviceUuid, charUuid, callback)),
+    write: (serviceUuid, charUuid, data, withResponse) =>
+      guard(() => conn.write(serviceUuid, charUuid, data, withResponse)),
+    startNotifications: (serviceUuid, charUuid, callback) =>
+      guard(() => conn.startNotifications(serviceUuid, charUuid, callback)),
     stopNotifications: (serviceUuid, charUuid) => guard(() => conn.stopNotifications(serviceUuid, charUuid)),
     discoverServices: () => guard(() => conn.discoverServices()),
     onDisconnect: conn.onDisconnect.bind(conn),
@@ -171,7 +177,12 @@ export function nodeBleBackend(): BleBackend {
  * would sit on `bleApi.connectGATT()` until that call's own `timeoutMs` gives up, rather than the
  * plugin quietly rediscovering it the way the direct-BlueZ backend already does.
  */
-export async function ensureDeviceVisible(bleApi: BLEApi, pluginId: string, address: string, timeoutMs: number): Promise<void> {
+export async function ensureDeviceVisible(
+  bleApi: BLEApi,
+  pluginId: string,
+  address: string,
+  timeoutMs: number,
+): Promise<void> {
   const known = await bleApi.getDevice(address).catch(() => null);
   if (known) return;
   const seen = await new Promise<boolean>((resolve) => {

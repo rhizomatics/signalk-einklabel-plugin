@@ -83,7 +83,9 @@ export function resolveAesKey(aesKeyHex?: string): Buffer {
  */
 export function authResponse(challenge: Buffer, key: Buffer): Buffer {
   if (key.length !== AES_KEY_LENGTH) {
-    throw new Error(`zhsunyco AES key must be ${AES_KEY_LENGTH} bytes (${AES_KEY_LENGTH * 2} hex chars), got ${key.length}`);
+    throw new Error(
+      `zhsunyco AES key must be ${AES_KEY_LENGTH} bytes (${AES_KEY_LENGTH * 2} hex chars), got ${key.length}`,
+    );
   }
   if (challenge.length !== AES_CHALLENGE_LENGTH) {
     throw new Error(`zhsunyco auth challenge expected ${AES_CHALLENGE_LENGTH} bytes, got ${challenge.length}`);

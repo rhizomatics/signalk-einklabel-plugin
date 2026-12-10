@@ -387,7 +387,9 @@ function deviceOptions(discovered: DiscoveredDevice[], current: PluginConfig): {
   return { values, labels };
 }
 
-export function parseDevice(device: string): { vendor: string; pid: number; hwVersion?: string; address: string } | undefined {
+export function parseDevice(
+  device: string,
+): { vendor: string; pid: number; hwVersion?: string; address: string } | undefined {
   const [modelToken, address] = device.split("@");
   const [vendor, pidStr, hwVersion] = (modelToken ?? "").split(":");
   const pid = Number(pidStr);
@@ -445,7 +447,10 @@ export function listTemplateFamilies(dir: string): string[] {
     return [];
   }
   return entries
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith(".") && listTemplateVariants(join(dir, entry.name)).length > 0)
+    .filter(
+      (entry) =>
+        entry.isDirectory() && !entry.name.startsWith(".") && listTemplateVariants(join(dir, entry.name)).length > 0,
+    )
     .map((entry) => entry.name);
 }
 
@@ -484,7 +489,9 @@ function pickBestVariant(
 ): TemplateVariant | undefined {
   if (variants.length === 0) return undefined;
 
-  const exact = variants.find((v) => v.width === target.width && v.height === target.height && sameColours(v.colours, target.colours));
+  const exact = variants.find(
+    (v) => v.width === target.width && v.height === target.height && sameColours(v.colours, target.colours),
+  );
   if (exact) return exact;
 
   const sizeMatch = variants.find((v) => v.width === target.width && v.height === target.height);
@@ -494,7 +501,9 @@ function pickBestVariant(
   const nearestWidth = Math.min(...variants.map((v) => Math.abs(v.width - target.width)));
   const nearestWidthCandidates = variants.filter((v) => Math.abs(v.width - target.width) === nearestWidth);
   return nearestWidthCandidates.reduce((best, candidate) =>
-    Math.abs(candidate.height / candidate.width - targetRatio) < Math.abs(best.height / best.width - targetRatio) ? candidate : best,
+    Math.abs(candidate.height / candidate.width - targetRatio) < Math.abs(best.height / best.width - targetRatio)
+      ? candidate
+      : best,
   );
 }
 
@@ -532,9 +541,15 @@ export function resolveTemplatePath(
  * `enumNames`. JSON Schema forbids an empty `enum`/`oneOf` array, so neither is attached without at
  * least one option - otherwise the whole config schema fails validation.
  */
-function withEnum<T extends object>(schema: T, values: string[], names?: string[]): T & { enum?: string[]; oneOf?: object[] } {
+function withEnum<T extends object>(
+  schema: T,
+  values: string[],
+  names?: string[],
+): T & { enum?: string[]; oneOf?: object[] } {
   if (values.length === 0) return schema;
-  return names ? { ...schema, oneOf: values.map((value, i) => ({ const: value, title: names[i] ?? value })) } : { ...schema, enum: values };
+  return names
+    ? { ...schema, oneOf: values.map((value, i) => ({ const: value, title: names[i] ?? value })) }
+    : { ...schema, enum: values };
 }
 
 /** The plugin's documentation site - its sections' anchors are the README's own headings (see `site/scripts/sync-readme.mjs`). */
@@ -760,7 +775,8 @@ export function configSchema(app: ServerAPI, discovered: DiscoveredDevice[] = []
                 forceRepaint: {
                   type: "boolean",
                   title: "Force repaint",
-                  description: "Repaint even if the data is unchanged - clears itself automatically once that repaint completes",
+                  description:
+                    "Repaint even if the data is unchanged - clears itself automatically once that repaint completes",
                   default: false,
                 },
                 aesKey: {

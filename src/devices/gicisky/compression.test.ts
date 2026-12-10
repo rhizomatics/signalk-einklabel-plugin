@@ -158,7 +158,10 @@ test("qlzCompressChunk reproduces the vendor app's own 0x75 chunks byte for byte
     const source = Buffer.from(raw, "hex");
     const compressed = qlzCompressChunk(source);
     assert.ok(compressed, raw);
-    assert.equal(Buffer.concat([Buffer.from([0x75, 3 + compressed.length, source.length]), compressed]).toString("hex"), sent);
+    assert.equal(
+      Buffer.concat([Buffer.from([0x75, 3 + compressed.length, source.length]), compressed]).toString("hex"),
+      sent,
+    );
   }
 });
 

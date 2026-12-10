@@ -22,7 +22,10 @@ test("templateReference", async (t) => {
   const reference = templateReference("tides");
 
   await t.test("lists each size variant with its aspect ratio and the labels it fits exactly", () => {
-    assert.match(reference, /`tides\/416x240-BWRY\.svg`.*\| 416 × 240 \| 1\.73 : 1 \| black, white, red, yellow \| Zhsunyco 3\.7" BWRY \|/);
+    assert.match(
+      reference,
+      /`tides\/416x240-BWRY\.svg`.*\| 416 × 240 \| 1\.73 : 1 \| black, white, red, yellow \| Zhsunyco 3\.7" BWRY \|/,
+    );
   });
 
   await t.test("collapses array indexes so each field appears once, with every option it's used with", () => {
@@ -32,6 +35,9 @@ test("templateReference", async (t) => {
   });
 
   await t.test("notes which variants use a field that not all of them do", () => {
-    assert.match(reference, /\| Signal K path \| `environment\.moon\.phaseName` \| image from `lunar_phases` \| 416x240-BWRY \|/);
+    assert.match(
+      reference,
+      /\| Signal K path \| `environment\.moon\.phaseName` \| image from `lunar_phases` \| 416x240-BWRY \|/,
+    );
   });
 });

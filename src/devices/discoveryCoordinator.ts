@@ -1,5 +1,11 @@
 import { ServerAPI } from "@signalk/server-api";
-import { connectWithTimeout, forEachAdvertisedDevice, openNodeBleGattConnection, sleep, withDiscovery } from "./bleDiscovery";
+import {
+  connectWithTimeout,
+  forEachAdvertisedDevice,
+  openNodeBleGattConnection,
+  sleep,
+  withDiscovery,
+} from "./bleDiscovery";
 import { bleApiBackend } from "./bleBackend";
 import {
   DISCOVERED_DEVICE_TTL_MS,
@@ -46,11 +52,11 @@ export function ensureScan(app: ServerAPI, durationSeconds: number, useBleApi: b
   if (inFlight) {
     return inFlight.promise;
   }
-  const promise = (useBleApi && !!app.bleApi ? runScanViaBleApi(app, durationSeconds) : runScanViaBlueZ(app, durationSeconds)).finally(
-    () => {
-      inFlight = undefined;
-    },
-  );
+  const promise = (
+    useBleApi && !!app.bleApi ? runScanViaBleApi(app, durationSeconds) : runScanViaBlueZ(app, durationSeconds)
+  ).finally(() => {
+    inFlight = undefined;
+  });
   inFlight = { startedAt: Date.now(), promise };
   return promise;
 }
@@ -69,18 +75,23 @@ async function runScanViaBlueZ(app: ServerAPI, durationSeconds: number): Promise
           .getRSSI()
           .then((value) => (value === undefined ? undefined : Number(value)))
           .catch(() => undefined);
-        const connect = () => connectWithTimeout(device, SCAN_GATT_CONNECT_TIMEOUT_MS).then(() => openNodeBleGattConnection(device));
-        const found = await driver.identifyDevice({ address, name, manufacturerId, manufacturerData, rssi }, connect).catch((err) => {
-          app.debug(`${driver.vendor} scan failed: ${err.message}\n${err.stack ?? ""}`);
-          return undefined;
-        });
+        const connect = () =>
+          connectWithTimeout(device, SCAN_GATT_CONNECT_TIMEOUT_MS).then(() => openNodeBleGattConnection(device));
+        const found = await driver
+          .identifyDevice({ address, name, manufacturerId, manufacturerData, rssi }, connect)
+          .catch((err) => {
+            app.debug(`${driver.vendor} scan failed: ${err.message}\n${err.stack ?? ""}`);
+            return undefined;
+          });
         if (!found) {
           return;
         }
         foundThisScan.push(found);
         const pid = found.pid !== undefined ? `0x${found.pid.toString(16).padStart(4, "0")}` : "unknown";
         const hwid = found.hwVersion ?? "unknown";
-        app.debug(`discovered ${driver.vendor} device "${found.name ?? ""}" [${found.address}] pid=${pid} hwid=${hwid}`);
+        app.debug(
+          `discovered ${driver.vendor} device "${found.name ?? ""}" [${found.address}] pid=${pid} hwid=${hwid}`,
+        );
       });
     });
   } catch (err) {
@@ -110,16 +121,19 @@ async function identifyOne(
 ): Promise<DiscoveredDevice | undefined> {
   const [manufacturerIdKey] = Object.keys(manufacturerDataHex ?? {});
   const manufacturerId = manufacturerIdKey === undefined ? undefined : Number(manufacturerIdKey);
-  const manufacturerData = manufacturerId === undefined ? undefined : Buffer.from(manufacturerDataHex![manufacturerId], "hex");
+  const manufacturerData =
+    manufacturerId === undefined ? undefined : Buffer.from(manufacturerDataHex![manufacturerId], "hex");
   const driver = allDrivers().find((candidate) => candidate.matchesAdvertisement(name, manufacturerId));
   if (!driver) {
     return undefined;
   }
   const connect = () => backend.connectGatt(mac, SCAN_GATT_CONNECT_TIMEOUT_MS);
-  const found = await driver.identifyDevice({ address: mac, name, manufacturerId, manufacturerData, rssi }, connect).catch((err) => {
-    app.debug(`${driver.vendor} discovery failed for [${mac}]: ${err.message}\n${err.stack ?? ""}`);
-    return undefined;
-  });
+  const found = await driver
+    .identifyDevice({ address: mac, name, manufacturerId, manufacturerData, rssi }, connect)
+    .catch((err) => {
+      app.debug(`${driver.vendor} discovery failed for [${mac}]: ${err.message}\n${err.stack ?? ""}`);
+      return undefined;
+    });
   if (found) {
     const pid = found.pid !== undefined ? `0x${found.pid.toString(16).padStart(4, "0")}` : "unknown";
     const hwid = found.hwVersion ?? "unknown";

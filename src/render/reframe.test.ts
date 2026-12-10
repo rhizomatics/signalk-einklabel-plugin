@@ -4,7 +4,11 @@ import { Bitmap } from "./types";
 import { reframeBitmap } from "./reframe";
 
 /** Builds a solid-colour bitmap, or (via `pixel(x, y)`) one where each pixel is coloured by its own coordinates - lets a test tell which source pixel ended up where. */
-function makeBitmap(width: number, height: number, pixel: (x: number, y: number) => [number, number, number, number]): Bitmap {
+function makeBitmap(
+  width: number,
+  height: number,
+  pixel: (x: number, y: number) => [number, number, number, number],
+): Bitmap {
   const data = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {

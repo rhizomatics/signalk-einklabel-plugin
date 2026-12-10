@@ -78,7 +78,11 @@ export function defaultLayoutFor(colours: string[]): GiciskyLayout {
  * Throws for layouts the framing can't carry, rather than quietly sending plain anyway - the user
  * asked for chunked, so a repaint error says why they're not getting it.
  */
-export function withCompressionFormat(layout: GiciskyLayout, format: CompressionFormat, colours: string[]): GiciskyLayout {
+export function withCompressionFormat(
+  layout: GiciskyLayout,
+  format: CompressionFormat,
+  colours: string[],
+): GiciskyLayout {
   if (format === "auto" || layout.packing === "chunked") {
     return layout;
   }

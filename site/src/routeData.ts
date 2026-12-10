@@ -2,7 +2,9 @@ import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
 
 /** Pages with a Markdown version, as written to src/generated/markdown/ by scripts/sync-docs.mjs. */
 const markdownPaths = new Set(
-  Object.keys(import.meta.glob("./generated/markdown/**/*.md", { query: "?raw" })).map((path) => path.slice("./generated/markdown".length)),
+  Object.keys(import.meta.glob("./generated/markdown/**/*.md", { query: "?raw" })).map((path) =>
+    path.slice("./generated/markdown".length),
+  ),
 );
 
 /** Points each page at its Markdown version (see src/pages/[...slug].md.ts), for agents that look for one. */
