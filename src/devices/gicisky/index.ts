@@ -109,7 +109,10 @@ export class GiciskyDriver implements VendorDriver {
       metadata.colours,
     );
 
-    const framed = mirrorBitmap(reframeBitmap(bitmap, metadata.width, metadata.height, config.reframe ?? "crop"), config.mirror ?? "none");
+    const framed = mirrorBitmap(
+      reframeBitmap(bitmap, metadata.width, metadata.height, config.reframe ?? "crop"),
+      config.mirror ?? "none",
+    );
     const payload = encodeBitmap(framed, metadata, layout, config.compress ?? true);
 
     const log = config.log ?? (() => {});
@@ -124,7 +127,13 @@ export class GiciskyDriver implements VendorDriver {
         const startAck = await writeAndAwaitAck(conn, cmdServiceUuid, cmdUuid, Buffer.from([0x01]), ack);
         const chunkSize = (decodeBlockSize(startAck) ?? DEFAULT_BLOCK_SIZE) - PART_INDEX_HEADER_LENGTH;
 
-        await writeAndAwaitAck(conn, cmdServiceUuid, cmdUuid, writeScreenCommand(payload.length, layout.packing === "chunked"), ack);
+        await writeAndAwaitAck(
+          conn,
+          cmdServiceUuid,
+          cmdUuid,
+          writeScreenCommand(payload.length, layout.packing === "chunked"),
+          ack,
+        );
 
         const startImageAck = await writeAndAwaitAck(conn, cmdServiceUuid, cmdUuid, Buffer.from([0x03]), ack);
         const started = decodeTransferAck(startImageAck);
@@ -147,7 +156,9 @@ export class GiciskyDriver implements VendorDriver {
             break;
           }
           if (!decoded?.ok) {
-            throw new Error(`gicisky device reported an error transferring image part ${part}: ${ackData.toString("hex")}`);
+            throw new Error(
+              `gicisky device reported an error transferring image part ${part}: ${ackData.toString("hex")}`,
+            );
           }
           if (decoded.nextPart === lastPart) {
             repeats++;

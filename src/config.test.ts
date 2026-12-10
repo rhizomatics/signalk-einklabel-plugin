@@ -128,7 +128,11 @@ test("resolveTemplatePath - template-family directories", async (t) => {
     });
   }
 
-  function target(width: number, height: number, colours: Colour[]): { width: number; height: number; colours: Colour[] } {
+  function target(
+    width: number,
+    height: number,
+    colours: Colour[],
+  ): { width: number; height: number; colours: Colour[] } {
     return { width, height, colours };
   }
 
@@ -140,13 +144,19 @@ test("resolveTemplatePath - template-family directories", async (t) => {
 
   await t.test("picks an exact width/height/colour-set match", () => {
     withVariants(["416x240-BWRY.svg", "416x240-BWR.svg", "250x128-BWRY.svg"], (dir) => {
-      assert.equal(resolveTemplatePath(dir, "family", target(416, 240, ["black", "white", "red"])), join(dir, "family", "416x240-BWR.svg"));
+      assert.equal(
+        resolveTemplatePath(dir, "family", target(416, 240, ["black", "white", "red"])),
+        join(dir, "family", "416x240-BWR.svg"),
+      );
     });
   });
 
   await t.test("falls back to a width/height match when no colour-set matches exactly", () => {
     withVariants(["416x240-BWRY.svg", "250x128-BWRY.svg"], (dir) => {
-      assert.equal(resolveTemplatePath(dir, "family", target(416, 240, ["black", "white"])), join(dir, "family", "416x240-BWRY.svg"));
+      assert.equal(
+        resolveTemplatePath(dir, "family", target(416, 240, ["black", "white"])),
+        join(dir, "family", "416x240-BWRY.svg"),
+      );
     });
   });
 
@@ -178,7 +188,12 @@ test("configSchema", async (t) => {
       // "tides"/"watch" are bundled template-family directories (templates/tides/*x*-*.svg etc) -
       // always offered alongside flat files, see the "template-family directories" tests below.
       // The bundled ".error" fallback family is dot-prefixed, so it's excluded here, same as ".assets".
-      assert.deepEqual(schema.properties.devices.items.properties.templateName.enum, ["custom.svg", "tide.svg", "tides", "watch"]);
+      assert.deepEqual(schema.properties.devices.items.properties.templateName.enum, [
+        "custom.svg",
+        "tide.svg",
+        "tides",
+        "watch",
+      ]);
     });
   });
 
@@ -294,7 +309,8 @@ test("configSchema", async (t) => {
 
   await t.test("only shows the trigger path or the interval fields, whichever the repaint trigger needs", () => {
     const items = (configSchema(fakeApp(), []) as any).properties.devices.items;
-    for (const field of ["triggerPath", "intervalHours", "intervalMinute"]) assert.equal(items.properties[field], undefined, field);
+    for (const field of ["triggerPath", "intervalHours", "intervalMinute"])
+      assert.equal(items.properties[field], undefined, field);
     const branches = Object.fromEntries(
       items.dependencies.repaintTrigger.oneOf.map((branch: any) => [
         branch.properties.repaintTrigger.const,
@@ -308,7 +324,9 @@ test("configSchema", async (t) => {
   });
 
   await t.test("accepts only a blank or 32-hex-character AES key", () => {
-    const pattern = new RegExp((configSchema(fakeApp(), []) as any).properties.devices.items.properties.advanced.properties.aesKey.pattern);
+    const pattern = new RegExp(
+      (configSchema(fakeApp(), []) as any).properties.devices.items.properties.advanced.properties.aesKey.pattern,
+    );
     assert.ok(pattern.test(""));
     assert.ok(pattern.test("00112233445566778899AABBCCDDEEFF"));
     assert.ok(!pattern.test("0011"));
@@ -316,8 +334,8 @@ test("configSchema", async (t) => {
   });
 
   await t.test("per-device retry/timeout fields have no default, so blank falls back to the plugin-wide value", () => {
-    const device = (configSchema(fakeApp({ paintRetries: 5, paintConnectTimeoutSeconds: 45 }), []) as any).properties.devices.items
-      .properties.advanced.properties;
+    const device = (configSchema(fakeApp({ paintRetries: 5, paintConnectTimeoutSeconds: 45 }), []) as any).properties
+      .devices.items.properties.advanced.properties;
     assert.equal(device.paintRetries.default, undefined);
     assert.equal(device.paintConnectTimeoutSeconds.default, undefined);
     assert.match(device.paintRetries.description, /currently 5\b/);
@@ -344,7 +362,12 @@ test("healStoredConfig", async (t) => {
           configuration: {
             templatesDir: "stale",
             devices: [
-              { friendlyName: "old", device: "zhsunyco:14@AA:AA:AA:AA:AA:AA", templateName: "tide.svg", repaintTrigger: "interval" },
+              {
+                friendlyName: "old",
+                device: "zhsunyco:14@AA:AA:AA:AA:AA:AA",
+                templateName: "tide.svg",
+                repaintTrigger: "interval",
+              },
             ],
             enabled: true,
           },
@@ -358,25 +381,46 @@ test("healStoredConfig", async (t) => {
     assert.equal(saved.length, 1);
     assert.deepEqual(saved[0], {
       templatesDir: "stale",
-      devices: [{ friendlyName: "old", device: "zhsunyco:14@AA:AA:AA:AA:AA:AA", templateName: "tide.svg", repaintTrigger: "interval" }],
+      devices: [
+        {
+          friendlyName: "old",
+          device: "zhsunyco:14@AA:AA:AA:AA:AA:AA",
+          templateName: "tide.svg",
+          repaintTrigger: "interval",
+        },
+      ],
     });
   });
 
   await t.test("moves advanced device settings saved at the top level of a device into its advanced group", () => {
     const device = { friendlyName: "Tide Clock", device: "ALL", templateName: "tides", repaintTrigger: "interval" };
     const { app, saved } = fakeAppWithSave({
-      configuration: { devices: [{ ...device, reframe: "scale", aesKey: "00", forceRepaint: true, mirror: "both", paintRetries: 5 }] },
+      configuration: {
+        devices: [{ ...device, reframe: "scale", aesKey: "00", forceRepaint: true, mirror: "both", paintRetries: 5 }],
+      },
       enabled: true,
     });
     healStoredConfig(app);
     assert.deepEqual(saved, [
-      { devices: [{ ...device, advanced: { reframe: "scale", aesKey: "00", forceRepaint: true, mirror: "both", paintRetries: 5 } }] },
+      {
+        devices: [
+          {
+            ...device,
+            advanced: { reframe: "scale", aesKey: "00", forceRepaint: true, mirror: "both", paintRetries: 5 },
+          },
+        ],
+      },
     ]);
   });
 });
 
 test("migrateConfig", async (t) => {
-  const base = { friendlyName: "Tide Clock", device: "ALL", templateName: "tides", repaintTrigger: "interval" as const };
+  const base = {
+    friendlyName: "Tide Clock",
+    device: "ALL",
+    templateName: "tides",
+    repaintTrigger: "interval" as const,
+  };
 
   await t.test("leaves an already-grouped config untouched", () => {
     const config = { devices: [{ ...base, advanced: { mirror: "both" as const } }] };
@@ -404,11 +448,14 @@ test("configUiSchema", async (t) => {
   await t.test("renders the choice fields as radio groups and description as a textarea", () => {
     assert.equal(items.description["ui:widget"], "textarea");
     assert.equal(items.repaintTrigger["ui:widget"], "radio");
-    for (const field of ["reframe", "mirror", "compressionFormat"]) assert.equal(items.advanced[field]["ui:widget"], "radio", field);
+    for (const field of ["reframe", "mirror", "compressionFormat"])
+      assert.equal(items.advanced[field]["ui:widget"], "radio", field);
   });
 
   await t.test("orders every device field, including the trigger-dependent ones, with Advanced settings last", () => {
-    const dependent = schemaItems.dependencies.repaintTrigger.oneOf.flatMap((branch: any) => Object.keys(branch.properties));
+    const dependent = schemaItems.dependencies.repaintTrigger.oneOf.flatMap((branch: any) =>
+      Object.keys(branch.properties),
+    );
     const order: string[] = items["ui:order"];
     for (const field of [...Object.keys(schemaItems.properties), ...dependent]) {
       assert.ok(order.includes(field) || order.includes("*"), field);
@@ -422,7 +469,10 @@ test("configUiSchema", async (t) => {
       Object.entries(properties)
         .filter(([, field]) => typeof field.description === "string" && field.description.includes("](https://"))
         .map(([name]) => [name, uiFields[name]?.["ui:enableMarkdownInDescription"]]);
-    const linked = [...withLinks(schemaItems.properties, items), ...withLinks(schemaItems.properties.advanced.properties, items.advanced)];
+    const linked = [
+      ...withLinks(schemaItems.properties, items),
+      ...withLinks(schemaItems.properties.advanced.properties, items.advanced),
+    ];
     assert.ok(linked.length >= 5);
     for (const [name, markdown] of linked) assert.equal(markdown, true, name);
   });

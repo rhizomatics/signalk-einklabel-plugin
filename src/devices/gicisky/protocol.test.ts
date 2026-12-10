@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decodeAdvertisedInfo, decodeBlockSize, decodeTransferAck, imageChunkPacket, writeScreenCommand } from "./protocol";
+import {
+  decodeAdvertisedInfo,
+  decodeBlockSize,
+  decodeTransferAck,
+  imageChunkPacket,
+  writeScreenCommand,
+} from "./protocol";
 
 test("gicisky protocol", async (t) => {
   await t.test("decodeAdvertisedInfo parses a 5-byte manufacturer-data payload", () => {

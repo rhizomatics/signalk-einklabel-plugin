@@ -10,7 +10,16 @@ import { assetsSrc, copyAssets, docsDir, navPath, readmePath, syncPages } from "
 const EXPANDED = ["/", "/examples/"];
 
 /** Top-level sidebar order, by route - anything under /examples/ is grouped under Examples instead. */
-const PAGE_ORDER = ["/", "/getting-started/", "/templates/", "/examples/", "/bluetooth/", "/faq/", "/cli/", "/extending/"];
+const PAGE_ORDER = [
+  "/",
+  "/getting-started/",
+  "/templates/",
+  "/examples/",
+  "/bluetooth/",
+  "/faq/",
+  "/cli/",
+  "/extending/",
+];
 
 /**
  * One sidebar entry per page, expanded to its `##` sections (plus an "Introduction" link to any text
@@ -41,7 +50,9 @@ function sidebar() {
   const examples = pages.filter((page) => page.route.startsWith("/examples/") && page.route !== "/examples/");
   const order = [
     ...PAGE_ORDER,
-    ...pages.map((page) => page.route).filter((route) => !PAGE_ORDER.includes(route) && !route.startsWith("/examples/")),
+    ...pages
+      .map((page) => page.route)
+      .filter((route) => !PAGE_ORDER.includes(route) && !route.startsWith("/examples/")),
   ];
   return order.flatMap((route) => {
     const page = byRoute.get(route);
@@ -50,7 +61,10 @@ function sidebar() {
       return [
         {
           label: page.title,
-          items: [...links(page), ...examples.map((example) => ({ label: example.title, collapsed: true, items: links(example) }))],
+          items: [
+            ...links(page),
+            ...examples.map((example) => ({ label: example.title, collapsed: true, items: links(example) })),
+          ],
         },
       ];
     }
@@ -97,7 +111,11 @@ const goatcounterHead =
     ? [
         {
           tag: "script",
-          attrs: { "data-goatcounter": "https://signalk-einklabel.goatcounter.com/count", async: true, src: "//gc.zgo.at/count.js" },
+          attrs: {
+            "data-goatcounter": "https://signalk-einklabel.goatcounter.com/count",
+            async: true,
+            src: "//gc.zgo.at/count.js",
+          },
         },
       ]
     : [];

@@ -36,7 +36,10 @@ interface UnitDefinition {
  * exposed via `ServerAPI`, it's an internal signalk-server module, so both the live plugin
  * (repaintScheduler.ts) and the CLI (cli/liveContext.ts) fetch it the same way, over HTTP.
  */
-export async function fetchCategoryDisplayUnits(apiUrl: string, categoryNames: Set<string>): Promise<Record<string, DisplayUnits>> {
+export async function fetchCategoryDisplayUnits(
+  apiUrl: string,
+  categoryNames: Set<string>,
+): Promise<Record<string, DisplayUnits>> {
   if (categoryNames.size === 0) return {};
 
   const [categoryMap, activePreset, definitions] = await Promise.all([

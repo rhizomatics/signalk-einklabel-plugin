@@ -154,8 +154,10 @@ function agentMarkdown(file) {
     if (/^(https?:|mailto:|#)/.test(target)) return match;
     const [path, anchor] = target.split("#");
     const resolved = resolve(dirname(file), path);
-    if (path.endsWith(".md")) return `${open}${SITE_URL}${markdownRouteFor(routeFor(resolved))}${anchor ? `#${anchor}` : ""}${close}`;
-    if (resolved.startsWith(assetsSrc)) return `${open}${RAW_ASSETS_URL}/${relative(assetsSrc, resolved).replaceAll("\\", "/")}${close}`;
+    if (path.endsWith(".md"))
+      return `${open}${SITE_URL}${markdownRouteFor(routeFor(resolved))}${anchor ? `#${anchor}` : ""}${close}`;
+    if (resolved.startsWith(assetsSrc))
+      return `${open}${RAW_ASSETS_URL}/${relative(assetsSrc, resolved).replaceAll("\\", "/")}${close}`;
     return match;
   });
   return { output: join(markdownDir, markdownRouteFor(routeFor(file))), content };

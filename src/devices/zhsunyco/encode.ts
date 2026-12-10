@@ -77,7 +77,8 @@ export function encodeBitmap(bitmap: Bitmap, metadata: DeviceMetadata): Buffer {
     const physX = width - 1 - x;
     for (let y = 0; y < height; y++) {
       const srcY = y - voffset;
-      const colour = srcY >= 0 && srcY < bitmap.height ? samplePixel(bitmap, x, srcY, metadata.colours) : WolinkColour.Black;
+      const colour =
+        srcY >= 0 && srcY < bitmap.height ? samplePixel(bitmap, x, srcY, metadata.colours) : WolinkColour.Black;
       const physY = height - 1 - y;
       const byteIdx = physX * bytesPerColumn + Math.floor(physY / 4);
       const bitShift = 6 - (physY % 4) * 2;
@@ -89,5 +90,11 @@ export function encodeBitmap(bitmap: Bitmap, metadata: DeviceMetadata): Buffer {
 
 function samplePixel(bitmap: Bitmap, x: number, y: number, supported: Colour[]): WolinkColour {
   const offset = (y * bitmap.width + x) * 4;
-  return nearestColour(bitmap.data[offset], bitmap.data[offset + 1], bitmap.data[offset + 2], bitmap.data[offset + 3], supported);
+  return nearestColour(
+    bitmap.data[offset],
+    bitmap.data[offset + 1],
+    bitmap.data[offset + 2],
+    bitmap.data[offset + 3],
+    supported,
+  );
 }

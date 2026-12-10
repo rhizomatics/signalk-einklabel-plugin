@@ -45,5 +45,7 @@ export function reframeBitmap(bitmap: Bitmap, targetWidth: number, targetHeight:
   if (mode === "fixed" || (bitmap.width === targetWidth && bitmap.height === targetHeight)) {
     return bitmap;
   }
-  return mode === "scale" ? scaleBitmap(bitmap, targetWidth, targetHeight) : cropBitmap(bitmap, targetWidth, targetHeight);
+  return mode === "scale"
+    ? scaleBitmap(bitmap, targetWidth, targetHeight)
+    : cropBitmap(bitmap, targetWidth, targetHeight);
 }

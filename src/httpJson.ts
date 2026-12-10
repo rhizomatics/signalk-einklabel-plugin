@@ -103,7 +103,9 @@ function sendGet(url: string): Promise<IncomingMessage> {
       target.protocol === "https:"
         ? httpsRequest(target, { headers, rejectUnauthorized: false }, resolve)
         : httpRequest(target, { headers }, resolve);
-    request.setTimeout(REQUEST_TIMEOUT_MS, () => request.destroy(new Error(`no response after ${REQUEST_TIMEOUT_MS / 1000}s`)));
+    request.setTimeout(REQUEST_TIMEOUT_MS, () =>
+      request.destroy(new Error(`no response after ${REQUEST_TIMEOUT_MS / 1000}s`)),
+    );
     request.on("error", reject);
     request.end();
   });

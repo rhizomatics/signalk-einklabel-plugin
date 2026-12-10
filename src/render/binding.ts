@@ -55,7 +55,18 @@ export interface Binding {
   default?: string;
 }
 
-const KNOWN_KEYS = new Set(["source", "context", "resource", "provider", "path", "format", "category", "round", "assets", "default"]);
+const KNOWN_KEYS = new Set([
+  "source",
+  "context",
+  "resource",
+  "provider",
+  "path",
+  "format",
+  "category",
+  "round",
+  "assets",
+  "default",
+]);
 
 /**
  * Parses a `<desc>` element's text content into a `Binding`, e.g.
@@ -272,7 +283,8 @@ export function renderBinding(binding: Binding, context: TemplateContext): strin
   if ((value === null || value === undefined) && binding.default !== undefined) return binding.default;
   if (binding.format && binding.format !== "raw") return applyFormat(binding.format, value, context, binding.round);
   if (typeof value === "number") {
-    if (binding.category) return formatDisplayUnits(value, resolveCategoryDisplayUnits(binding, context), binding.round);
+    if (binding.category)
+      return formatDisplayUnits(value, resolveCategoryDisplayUnits(binding, context), binding.round);
     const displayUnits = binding.format === "raw" ? undefined : resolveDisplayUnits(binding, context);
     if (displayUnits) return formatDisplayUnits(value, displayUnits, binding.round);
     if (binding.round !== undefined) return value.toFixed(binding.round);

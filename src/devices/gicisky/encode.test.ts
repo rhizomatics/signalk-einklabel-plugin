@@ -20,7 +20,14 @@ function metadata(width: number, height: number, colours: Colour[]): DeviceMetad
   return { pid: 0, label: "test", width, height, voffset: 0, colours };
 }
 
-const PLAIN: GiciskyLayout = { rotation: 0, mirrorX: false, mirrorY: false, invertLuminance: false, fourColour: false, packing: "plain" };
+const PLAIN: GiciskyLayout = {
+  rotation: 0,
+  mirrorX: false,
+  mirrorY: false,
+  invertLuminance: false,
+  fourColour: false,
+  packing: "plain",
+};
 
 test("gicisky encodeBitmap", async (t) => {
   await t.test("packs a BW plane MSB-first, 8 pixels/row/byte", () => {

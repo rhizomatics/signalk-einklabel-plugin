@@ -55,7 +55,11 @@ export function mergeDiscoveredDevices(
 }
 
 /** Loads the persisted set, merges in this scan's finds, saves the result, and returns it. */
-export function recordScanResults(app: ServerAPI, foundThisScan: DiscoveredDevice[], now: number = Date.now()): DiscoveredDevicesState {
+export function recordScanResults(
+  app: ServerAPI,
+  foundThisScan: DiscoveredDevice[],
+  now: number = Date.now(),
+): DiscoveredDevicesState {
   const merged = mergeDiscoveredDevices(loadDiscoveredDevices(app), foundThisScan, now);
   saveDiscoveredDevices(app, merged);
   return merged;

@@ -50,7 +50,10 @@ test("parseBinding", async (t) => {
   });
 
   await t.test("rejects a provider key on a non-resources source", () => {
-    assert.throws(() => parseBinding("source=signalk,provider=tides,path=a"), /"provider" is only valid with source=resources/);
+    assert.throws(
+      () => parseBinding("source=signalk,provider=tides,path=a"),
+      /"provider" is only valid with source=resources/,
+    );
   });
 
   await t.test("rejects an unknown key", () => {
@@ -100,10 +103,13 @@ test("findBindings extracts every <text><desc> and <image><desc> binding from SV
 
 test("readTemplateDimensions", async (t) => {
   await t.test("reads width/height off the root <svg> element", () => {
-    assert.deepEqual(readTemplateDimensions('<svg xmlns="http://www.w3.org/2000/svg" width="250" height="128"></svg>'), {
-      width: 250,
-      height: 128,
-    });
+    assert.deepEqual(
+      readTemplateDimensions('<svg xmlns="http://www.w3.org/2000/svg" width="250" height="128"></svg>'),
+      {
+        width: 250,
+        height: 128,
+      },
+    );
   });
 
   await t.test("falls back to viewBox when width/height are missing", () => {
@@ -159,9 +165,15 @@ test("resolveBinding", async (t) => {
       ...context,
       resources: { tides: { extremes: [{ level: 1.2 }] }, "tides@tides": { extremes: [{ level: 9.9 }] } },
     };
-    assert.equal(resolveBinding(parseBinding("source=resources,resource=tides,path=extremes[0].level"), providerContext), 1.2);
     assert.equal(
-      resolveBinding(parseBinding("source=resources,resource=tides,provider=tides,path=extremes[0].level"), providerContext),
+      resolveBinding(parseBinding("source=resources,resource=tides,path=extremes[0].level"), providerContext),
+      1.2,
+    );
+    assert.equal(
+      resolveBinding(
+        parseBinding("source=resources,resource=tides,provider=tides,path=extremes[0].level"),
+        providerContext,
+      ),
       9.9,
     );
   });
@@ -195,7 +207,10 @@ test("resolveBinding", async (t) => {
   });
 
   await t.test("throws when no label is present in the render context", () => {
-    assert.throws(() => resolveBinding(parseBinding("source=label,path=width"), context), /source "label" but no "label" is present/);
+    assert.throws(
+      () => resolveBinding(parseBinding("source=label,path=width"), context),
+      /source "label" but no "label" is present/,
+    );
   });
 });
 
@@ -278,7 +293,10 @@ test("renderBinding", async (t) => {
       signalk: { self: { environment: { time: { timezoneRegion: "Europe/London" } } } },
       meta: { repainted: "2026-06-21T17:05:00Z" },
     };
-    assert.equal(renderBinding(parseBinding("source=einklabel,path=repainted,format=local_datetime_short"), context), "21 Jun 26 18:05");
+    assert.equal(
+      renderBinding(parseBinding("source=einklabel,path=repainted,format=local_datetime_short"), context),
+      "21 Jun 26 18:05",
+    );
   });
 });
 
@@ -324,7 +342,10 @@ test("buildLabelContext", async (t) => {
 
 test("findTextBindings", async (t) => {
   await t.test("parses every {...} placeholder across fragments, deduplicated", () => {
-    const bindings = findTextBindings("for a {design.length}m vessel", "width={source=label,path=width}, again {design.length}");
+    const bindings = findTextBindings(
+      "for a {design.length}m vessel",
+      "width={source=label,path=width}, again {design.length}",
+    );
     assert.deepEqual(bindings, [
       { source: "signalk", context: "self", path: "design.length" },
       {
@@ -355,7 +376,13 @@ test("findTextBindings", async (t) => {
 test("substituteTextBindings", async (t) => {
   const context: TemplateContext = {
     signalk: { self: { design: { length: 11, aisShipType: { name: "Sailing" } } } },
-    label: buildLabelContext({ manufacturer: "zhsunyco", label: '3.7"', width: 416, height: 240, colours: ["black", "white"] }),
+    label: buildLabelContext({
+      manufacturer: "zhsunyco",
+      label: '3.7"',
+      width: 416,
+      height: 240,
+      colours: ["black", "white"],
+    }),
     pathMeta: {},
     categories: {},
   };
@@ -369,7 +396,10 @@ test("substituteTextBindings", async (t) => {
   });
 
   await t.test("applies format=csv to join an array value", () => {
-    assert.equal(substituteTextBindings("{source=label,path=colours,format=csv}", context), "black (#000000), white (#FFFFFF)");
+    assert.equal(
+      substituteTextBindings("{source=label,path=colours,format=csv}", context),
+      "black (#000000), white (#FFFFFF)",
+    );
   });
 
   await t.test('substitutes "???" for a SignalK path with no data', () => {
@@ -394,6 +424,9 @@ test("substituteTextBindings", async (t) => {
   });
 
   await t.test("substitutes every occurrence, including repeats", () => {
-    assert.equal(substituteTextBindings("{design.aisShipType.name} and {design.aisShipType.name}", context), "Sailing and Sailing");
+    assert.equal(
+      substituteTextBindings("{design.aisShipType.name} and {design.aisShipType.name}", context),
+      "Sailing and Sailing",
+    );
   });
 });

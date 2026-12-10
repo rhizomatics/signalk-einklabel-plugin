@@ -167,7 +167,11 @@ function setAtPath(target: Record<string, unknown>, path: string, value: unknown
  * binding (and now a `provider=`-pinned resource binding) is a declared dependency, so a missing
  * `apiUrl` is a hard error there.
  */
-async function assembleRawContext(app: ServerAPI, apiUrl: string | undefined, bindings: Binding[]): Promise<TemplateContext> {
+async function assembleRawContext(
+  app: ServerAPI,
+  apiUrl: string | undefined,
+  bindings: Binding[],
+): Promise<TemplateContext> {
   const signalk: Record<string, unknown> = {};
   const seenSignalk = new Set<string>();
   for (const binding of bindings) {
@@ -175,7 +179,8 @@ async function assembleRawContext(app: ServerAPI, apiUrl: string | undefined, bi
     const key = `${binding.context} ${binding.path}`;
     if (seenSignalk.has(key)) continue;
     seenSignalk.add(key);
-    const rawValue = binding.context === "self" ? app.getSelfPath(binding.path) : app.getPath(`${binding.context}.${binding.path}`);
+    const rawValue =
+      binding.context === "self" ? app.getSelfPath(binding.path) : app.getPath(`${binding.context}.${binding.path}`);
     const value = unwrapSignalkTree(rawValue);
     const namespace = (signalk[binding.context] ??= {}) as Record<string, unknown>;
     setAtPath(namespace, binding.path, value);
@@ -183,7 +188,9 @@ async function assembleRawContext(app: ServerAPI, apiUrl: string | undefined, bi
   signalk.self ??= {};
 
   const pathMeta: Record<string, unknown> = {};
-  const signalkContexts = new Set(bindings.filter((binding) => binding.source === "signalk").map((binding) => binding.context));
+  const signalkContexts = new Set(
+    bindings.filter((binding) => binding.source === "signalk").map((binding) => binding.context),
+  );
   if (apiUrl) {
     for (const ctx of signalkContexts) {
       try {
@@ -228,7 +235,9 @@ async function assembleRawContext(app: ServerAPI, apiUrl: string | undefined, bi
     }
   }
 
-  const categoryNames = new Set(bindings.filter((binding) => binding.category).map((binding) => binding.category as string));
+  const categoryNames = new Set(
+    bindings.filter((binding) => binding.category).map((binding) => binding.category as string),
+  );
   if (categoryNames.size > 0 && !apiUrl) {
     throw new Error(
       `binding references categor${categoryNames.size > 1 ? "ies" : "y"} "${[...categoryNames].join(", ")}" but the SignalK API base URL could not be resolved (see the earlier error)`,
@@ -242,7 +251,9 @@ async function assembleRawContext(app: ServerAPI, apiUrl: string | undefined, bi
 function clearForceRepaint(app: ServerAPI, friendlyName: string): void {
   const current = readCurrentConfig(app);
   const devices = (current.devices ?? []).map((device) =>
-    device.friendlyName === friendlyName ? { ...device, advanced: { ...device.advanced, forceRepaint: false } } : device,
+    device.friendlyName === friendlyName
+      ? { ...device, advanced: { ...device.advanced, forceRepaint: false } }
+      : device,
   );
   app.savePluginOptions({ ...current, devices }, (err) => {
     if (err) app.debug(`failed to clear forceRepaint for "${friendlyName}": ${err.message}`);
@@ -264,7 +275,12 @@ function stateKeyFor(friendlyName: string, address: string): string {
   return `${friendlyName}:${address}`;
 }
 
-function resolveTarget(vendor: string, pid: number | undefined, hwVersion: string | undefined, address: string): RepaintTarget | undefined {
+function resolveTarget(
+  vendor: string,
+  pid: number | undefined,
+  hwVersion: string | undefined,
+  address: string,
+): RepaintTarget | undefined {
   const driver = getDriver(vendor);
   const metadata = pid !== undefined ? driver?.metadataForPid(pid, hwVersion) : undefined;
   return driver && pid !== undefined && metadata ? { address, vendor, pid, hwVersion, metadata, driver } : undefined;
@@ -357,7 +373,9 @@ async function considerRepaint(
 
   // Built up front, outside the try below, so the fallback warning render gets it too - it's all local
   // facts (no network or template involved), so there's nothing here that can fail a render.
-  const rawPosition = unwrapSignalkTree(app.getSelfPath("navigation.position")) as { latitude?: number; longitude?: number } | undefined;
+  const rawPosition = unwrapSignalkTree(app.getSelfPath("navigation.position")) as
+    | { latitude?: number; longitude?: number }
+    | undefined;
   const position =
     typeof rawPosition?.latitude === "number" && typeof rawPosition?.longitude === "number"
       ? { latitude: rawPosition.latitude, longitude: rawPosition.longitude }
@@ -429,7 +447,13 @@ async function considerRepaint(
       },
     };
 
-    const providerRequest = { templateName: device.templateName, context: renderContext, width, height, colours: metadata.colours };
+    const providerRequest = {
+      templateName: device.templateName,
+      context: renderContext,
+      width,
+      height,
+      colours: metadata.colours,
+    };
     if (provider?.describeContent) {
       try {
         app.debug(`${label}: provider content:\n${provider.describeContent(providerRequest)}`);
@@ -464,7 +488,11 @@ async function considerRepaint(
       fallbackPath,
       {
         label: labelContext,
-        meta: { repainted: new Date().toISOString(), plugin_version: PLUGIN_VERSION, description: device.description ?? "" },
+        meta: {
+          repainted: new Date().toISOString(),
+          plugin_version: PLUGIN_VERSION,
+          description: device.description ?? "",
+        },
       },
       width,
       height,
@@ -503,14 +531,21 @@ async function considerRepaint(
       },
       {
         delayMs: PAINT_RETRY_DELAY_MS,
-        onError: (err, attempt) => app.debug(`${label}: paint attempt ${attempt}/${attempts} failed: ${(err as Error).message}`),
+        onError: (err, attempt) =>
+          app.debug(`${label}: paint attempt ${attempt}/${attempts} failed: ${(err as Error).message}`),
         shouldStop: isStopping,
       },
     );
   };
   await (gattBackend ? exclusiveBleManagerAccess(paintWithRetries) : paintWithRetries());
 
-  touchDiscoveredDevice(app, { address, vendor: target.vendor, pid: target.pid, hwVersion: target.hwVersion, metadata });
+  touchDiscoveredDevice(app, {
+    address,
+    vendor: target.vendor,
+    pid: target.pid,
+    hwVersion: target.hwVersion,
+    metadata,
+  });
   // Only a successful render counts as "repainted" for dedup/catch-up purposes - a failure must not be
   // recorded here (see this function's doc comment on why).
   if (succeeded) {
@@ -624,7 +659,9 @@ export function startRepaintScheduler(app: ServerAPI, config: PluginConfig): Rep
     );
     results.forEach((result, i) => {
       if (result.status === "rejected") {
-        app.debug(`"${device.friendlyName}" [${targets[i].address}]: repaint failed: ${(result.reason as Error).message}`);
+        app.debug(
+          `"${device.friendlyName}" [${targets[i].address}]: repaint failed: ${(result.reason as Error).message}`,
+        );
       }
     });
     // A single `forceRepaint` flag covers every target under `ALL_DEVICES` too - only clear it once
@@ -686,9 +723,12 @@ export function startRepaintScheduler(app: ServerAPI, config: PluginConfig): Rep
         const minute = device.intervalMinute ?? 0;
         const dueSlot = mostRecentScheduledSlot(new Date(), hours, minute);
         const address = parseDevice(device.device)?.address;
-        const repaintedAt = address !== undefined ? state[stateKeyFor(device.friendlyName, address)]?.repaintedAt : undefined;
+        const repaintedAt =
+          address !== undefined ? state[stateKeyFor(device.friendlyName, address)]?.repaintedAt : undefined;
         if (repaintedAt !== undefined && repaintedAt >= dueSlot.getTime()) {
-          app.debug(`"${device.friendlyName}": already painted for the current ${hours}h schedule slot - skipping startup catch-up`);
+          app.debug(
+            `"${device.friendlyName}": already painted for the current ${hours}h schedule slot - skipping startup catch-up`,
+          );
           continue;
         }
       }

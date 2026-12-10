@@ -28,11 +28,15 @@ test("withDiscovery refuses to run on a non-Linux platform", { skip: process.pla
 });
 
 test("waitForAdapter", async (t) => {
-  await t.test("returns false immediately on a non-Linux platform, without retrying", { skip: process.platform === "linux" }, async () => {
-    const messages: string[] = [];
-    assert.equal(await waitForAdapter((message) => messages.push(message)), false);
-    assert.deepEqual(messages, []);
-  });
+  await t.test(
+    "returns false immediately on a non-Linux platform, without retrying",
+    { skip: process.platform === "linux" },
+    async () => {
+      const messages: string[] = [];
+      assert.equal(await waitForAdapter((message) => messages.push(message)), false);
+      assert.deepEqual(messages, []);
+    },
+  );
 
   await t.test("returns false immediately once already cancelled, without attempting a connection", async () => {
     const messages: string[] = [];
@@ -330,8 +334,14 @@ test("withRetries", async (t) => {
     );
     assert.deepEqual(errors, ["1:fail 1", "2:fail 2", "3:fail 3"]);
     // setTimeout can fire a millisecond early, so allow a little slack under the nominal 20ms.
-    assert.ok(startedAt[1] - startedAt[0] >= 18, `expected a pause before attempt 2, got ${startedAt[1] - startedAt[0]}ms`);
-    assert.ok(startedAt[2] - startedAt[1] >= 18, `expected a pause before attempt 3, got ${startedAt[2] - startedAt[1]}ms`);
+    assert.ok(
+      startedAt[1] - startedAt[0] >= 18,
+      `expected a pause before attempt 2, got ${startedAt[1] - startedAt[0]}ms`,
+    );
+    assert.ok(
+      startedAt[2] - startedAt[1] >= 18,
+      `expected a pause before attempt 3, got ${startedAt[2] - startedAt[1]}ms`,
+    );
   });
 
   await t.test("stops retrying once shouldStop is true, rethrowing the last error", async () => {
@@ -477,16 +487,19 @@ test("openNodeBleGattConnection", async (t) => {
     assert.deepEqual(writes, ["withoutResponse:aa", "withResponse:bb"]);
   });
 
-  await t.test("startNotifications registers a listener and enables notifications, delivering values to the callback", async () => {
-    const char = fakeCharacteristic();
-    const { device } = fakeDevice({ "svc-1": { "char-1": char } });
-    const conn = openNodeBleGattConnection(device);
+  await t.test(
+    "startNotifications registers a listener and enables notifications, delivering values to the callback",
+    async () => {
+      const char = fakeCharacteristic();
+      const { device } = fakeDevice({ "svc-1": { "char-1": char } });
+      const conn = openNodeBleGattConnection(device);
 
-    const received: Buffer[] = [];
-    await conn.startNotifications("svc-1", "char-1", (data) => received.push(data));
-    (char as unknown as EventEmitter).emit("valuechanged", Buffer.from([9]));
-    assert.deepEqual(received, [Buffer.from([9])]);
-  });
+      const received: Buffer[] = [];
+      await conn.startNotifications("svc-1", "char-1", (data) => received.push(data));
+      (char as unknown as EventEmitter).emit("valuechanged", Buffer.from([9]));
+      assert.deepEqual(received, [Buffer.from([9])]);
+    },
+  );
 
   await t.test("stopNotifications removes the listener so later events are ignored", async () => {
     const char = fakeCharacteristic();
@@ -540,6 +553,9 @@ test("withDeadline", async (t) => {
   });
 
   await t.test("rejects naming the work once the deadline passes, even if the promise never settles", async () => {
-    await assert.rejects(withDeadline(new Promise(() => {}), 20, "paint attempt 1/3"), /paint attempt 1\/3 timed out after 20ms/);
+    await assert.rejects(
+      withDeadline(new Promise(() => {}), 20, "paint attempt 1/3"),
+      /paint attempt 1\/3 timed out after 20ms/,
+    );
   });
 });

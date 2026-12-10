@@ -86,7 +86,11 @@ function fakeBackend(conn: GattConnection, manufacturerData: Buffer | undefined 
 }
 
 function tinyBlackBitmap(size: number): Bitmap {
-  return { width: size, height: size, data: new Uint8Array(size * size * 4).fill(0).map((_, i) => (i % 4 === 3 ? 255 : 0)) };
+  return {
+    width: size,
+    height: size,
+    data: new Uint8Array(size * size * 4).fill(0).map((_, i) => (i % 4 === 3 ? 255 : 0)),
+  };
 }
 
 test("GiciskyDriver.paint", async (t) => {
@@ -157,19 +161,22 @@ test("GiciskyDriver.paint", async (t) => {
     );
   });
 
-  await t.test("treats a non-zero status in reply to the final chunk as transfer complete (seen on a 2.9in BWRY)", async () => {
-    // 8x8 BW packs to 8 bytes = 2 chunks of 4 - part 1 is the last one.
-    const { conn, writes } = fakeGiciskyConnection(4 + 4, { afterPart: 1, ack: Buffer.from("050800000000", "hex") });
-    const driver = new GiciskyDriver();
+  await t.test(
+    "treats a non-zero status in reply to the final chunk as transfer complete (seen on a 2.9in BWRY)",
+    async () => {
+      // 8x8 BW packs to 8 bytes = 2 chunks of 4 - part 1 is the last one.
+      const { conn, writes } = fakeGiciskyConnection(4 + 4, { afterPart: 1, ack: Buffer.from("050800000000", "hex") });
+      const driver = new GiciskyDriver();
 
-    await driver.paint(tinyBlackBitmap(8), {
-      address: "AA:BB:CC:DD:EE:FF",
-      modelOverride: { label: "test", width: 8, height: 8, voffset: 0, colours: ["black", "white"] },
-      gattBackend: fakeBackend(conn),
-    });
+      await driver.paint(tinyBlackBitmap(8), {
+        address: "AA:BB:CC:DD:EE:FF",
+        modelOverride: { label: "test", width: 8, height: 8, voffset: 0, colours: ["black", "white"] },
+        gattBackend: fakeBackend(conn),
+      });
 
-    assert.equal(writes.filter((w) => w.charUuid === IMG_CHAR).length, 2);
-  });
+      assert.equal(writes.filter((w) => w.charUuid === IMG_CHAR).length, 2);
+    },
+  );
 
   await t.test("still throws on a non-zero status before the final chunk", async () => {
     const { conn } = fakeGiciskyConnection(4 + 4, { afterPart: 0, ack: Buffer.from("050800000000", "hex") });
@@ -190,7 +197,11 @@ test("GiciskyDriver.paint", async (t) => {
     const driver = new GiciskyDriver();
 
     // 0x0028 is the 2.9" BW (296x128) - no advertisement, so only `pid` can identify it.
-    await driver.paint(tinyBlackBitmap(8), { address: "AA:BB:CC:DD:EE:FF", pid: 0x0028, gattBackend: fakeBackend(conn, undefined) });
+    await driver.paint(tinyBlackBitmap(8), {
+      address: "AA:BB:CC:DD:EE:FF",
+      pid: 0x0028,
+      gattBackend: fakeBackend(conn, undefined),
+    });
 
     assert.ok(writes.some((w) => w.charUuid === IMG_CHAR));
   });
@@ -205,29 +216,38 @@ test("GiciskyDriver.paint", async (t) => {
   });
 
   // 0x004b is the 4.2" BWR, normally sent plain; a small modelOverride keeps the payload tiny.
-  const bwrOverride = { label: "test", width: 8, height: 8, voffset: 0, colours: ["black", "white", "red"] as Colour[] };
+  const bwrOverride = {
+    label: "test",
+    width: 8,
+    height: 8,
+    voffset: 0,
+    colours: ["black", "white", "red"] as Colour[],
+  };
 
-  await t.test('compressionFormat "chunked" sends a plain BWR panel with chunk framing and the flagged writeScreen', async () => {
-    const { conn, writes } = fakeGiciskyConnection(244);
-    const driver = new GiciskyDriver();
+  await t.test(
+    'compressionFormat "chunked" sends a plain BWR panel with chunk framing and the flagged writeScreen',
+    async () => {
+      const { conn, writes } = fakeGiciskyConnection(244);
+      const driver = new GiciskyDriver();
 
-    await driver.paint(tinyBlackBitmap(8), {
-      address: "AA:BB:CC:DD:EE:FF",
-      pid: 0x004b,
-      modelOverride: bwrOverride,
-      compressionFormat: "chunked",
-      gattBackend: fakeBackend(conn, undefined),
-    });
+      await driver.paint(tinyBlackBitmap(8), {
+        address: "AA:BB:CC:DD:EE:FF",
+        pid: 0x004b,
+        modelOverride: bwrOverride,
+        compressionFormat: "chunked",
+        gattBackend: fakeBackend(conn, undefined),
+      });
 
-    const writeScreen = writes.find((w) => w.charUuid === CMD_CHAR && w.data[0] === 0x02)!;
-    assert.equal(writeScreen.data.length, 6);
-    assert.equal(writeScreen.data[5], 0x01);
-    const payload = Buffer.concat(writes.filter((w) => w.charUuid === IMG_CHAR).map((w) => w.data.subarray(4)));
-    // [4B LE red-plane length = 8 bytes] then an 8-byte chunk per plane - too short to compress, so raw 0x74.
-    assert.equal(payload.readUInt32LE(0), 8);
-    assert.deepEqual([...payload.subarray(4, 7)], [0x74, 3 + 8, 8]);
-    assert.equal(writeScreen.data.readUInt32LE(1), payload.length);
-  });
+      const writeScreen = writes.find((w) => w.charUuid === CMD_CHAR && w.data[0] === 0x02)!;
+      assert.equal(writeScreen.data.length, 6);
+      assert.equal(writeScreen.data[5], 0x01);
+      const payload = Buffer.concat(writes.filter((w) => w.charUuid === IMG_CHAR).map((w) => w.data.subarray(4)));
+      // [4B LE red-plane length = 8 bytes] then an 8-byte chunk per plane - too short to compress, so raw 0x74.
+      assert.equal(payload.readUInt32LE(0), 8);
+      assert.deepEqual([...payload.subarray(4, 7)], [0x74, 3 + 8, 8]);
+      assert.equal(writeScreen.data.readUInt32LE(1), payload.length);
+    },
+  );
 
   await t.test('compressionFormat "auto" keeps a plain BWR panel on the 8-byte writeScreen', async () => {
     const { conn, writes } = fakeGiciskyConnection(244);
