@@ -82,6 +82,9 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.5.0"
   },
+  "overrides": {
+    "domutils": "^4.1.0"
+  },
   "engines": {
     "node": ">=22",
     "signalk-server": ">=2.25.0"

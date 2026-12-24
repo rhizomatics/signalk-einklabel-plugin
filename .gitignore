@@ -6,3 +6,4 @@ coverage/
 .DS_Store
 .claude/settings.local.json
 support/
+.vscode/settings.json
