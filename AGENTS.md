@@ -1,3 +1,37 @@
-# AGENTS.md
+<!-- hq:begin -->
+<!-- Generated in rhizomatics/hq (lines/signalk/agents.md) and copied in by sync-admin: change it there, never here. -->
 
-Agent instructions for this repository are in [CLAUDE.md](CLAUDE.md).
+This repo is a Rhizomatics product on the [SignalK line](https://hq.rhizomatics.org.uk/lines/signalk/), run from
+[Rhizomatics HQ](https://hq.rhizomatics.org.uk/). HQ's policies are the rules here, and this file adds only what is
+particular to the repo. Read the policies a task touches before starting it:
+
+- [Development](https://hq.rhizomatics.org.uk/policies/development/): How a change to a product is made and checked:
+  recorded decisions first, tests, a running instance, the standard commands.
+- [Design](https://hq.rhizomatics.org.uk/policies/design/): RFCs, design principles and roadmaps in each product repo's
+  `docs/`, where decisions are written down, and pull requests checked against them.
+- [Agent instructions](https://hq.rhizomatics.org.uk/policies/agent_instructions/): One AGENTS.md at each repo's root:
+  HQ's block, then only what is particular to the repo. No CLAUDE.md, symlinks or copied agents.
+- [SignalK Alignment](https://hq.rhizomatics.org.uk/policies/signalk-alignment/): SignalK plugins as exemplary citizens:
+  TypeScript, npm release conventions, tested across six months of releases.
+- [SignalK Versions](https://hq.rhizomatics.org.uk/policies/signalk_versions/): Support a rolling six months of
+  signalk-server releases, and the Node versions they need.
+- See also the [SignalK strategy](https://hq.rhizomatics.org.uk/strategies/signalk/) for where the line is heading, and
+  [every policy](https://hq.rhizomatics.org.uk/policies/).
+
+<!-- hq:end -->
+
+## eInk Label Displays
+
+- The plugin and `esl-cli` load `dist/`, not `src/`: run `npm run build` before trying a change on a server or the
+  CLI.
+- `npm run cli -- scan -d 30` scans for labels from the command line, with a Bluetooth adapter.
+- Tests need no adapter or server. `gattConnection.ts`, `discoveryCoordinator.ts` and the BLE parts of
+  `bleBackend.ts` are hardware glue: try them on a running server or with `npm run cli`.
+- `src/docs/templateReference.test.ts` fails when a generated block in `docs/examples/` is stale: run
+  `npm run docs:templates` after changing a bundled template in `templates/`.
+- `src/index.ts` exports the extension API (`registerVendorDriver`, `registerTemplateProvider`, `Renderer`, ...) that
+  extensions such as `signalk-einklabel-genai-plugin` use, described in `docs/extending.md`: don't break it lightly.
+- `docs/design/spec.md` describes the plugin as built: update it when behaviour it describes changes.
+  `docs/design/roadmap.md` holds plans not yet built.
+- The site in `site/` is built from `README.md` and `docs/` by `site/scripts/sync-docs.mjs`: edit those, not
+  `site/src/`. Release steps are in `BUILD.md`.
