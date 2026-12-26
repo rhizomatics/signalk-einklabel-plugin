@@ -62,4 +62,12 @@ repos:
     hooks:
       - id: codespell
         exclude_types: [json] # lock files and data
-        args: [--ignore-words-list, "lits,categor"]
+        args: [--ignore-words-list, "lits,categor,arbitre"]
+  # Lints the workflows as CI's admin-actionlint.yml does, with the tools in mise.toml (hq policies/project_standards.md)
+  - repo: local
+    hooks:
+      - id: arbitre
+        name: arbitre
+        entry: arbitre --profile correctness
+        language: system
+        files: ^\.github/workflows/
