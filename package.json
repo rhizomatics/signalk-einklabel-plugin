@@ -80,7 +80,7 @@
     "oxlint": "^1.89.0",
     "oxlint-tsgolint": "^7.0.2001",
     "ts-node": "^10.9.2",
-    "typescript": "^5.5.0"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "domutils": "^4.1.0"
