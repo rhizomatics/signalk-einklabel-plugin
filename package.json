@@ -48,9 +48,9 @@
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch",
-    "cli": "ts-node src/cli/index.ts",
+    "cli": "tsx src/cli/index.ts",
     "docs:dev": "npm --prefix site run dev",
-    "docs:templates": "ts-node src/docs/templateReference.ts && oxfmt docs/examples",
+    "docs:templates": "tsx src/docs/templateReference.ts && oxfmt docs/examples",
     "test": "node scripts/run-tests.js",
     "coverage": "node scripts/run-tests.js --coverage",
     "prepublishOnly": "npm run build",
@@ -79,7 +79,7 @@
     "oxfmt": "^0.84.0",
     "oxlint": "^1.89.0",
     "oxlint-tsgolint": "^7.0.2001",
-    "ts-node": "^10.9.2",
+    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "overrides": {
